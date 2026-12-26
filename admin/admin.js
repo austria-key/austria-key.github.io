@@ -41,6 +41,12 @@ const errorLabels = {
   SESSION_CHANGED: "Сеанс изменился. Повторите действие после входа.",
   INVALID_RESPONSE: "Сервер вернул некорректный ответ. Повторите соединение.",
   MANAGEMENT_DISABLED: "Удалённое управление пока не включено на сервере.",
+  REMOTE_DISABLED: "Удалённый доступ пока не включён на сервере.",
+  REMOTE_PASSKEY_REQUIRED: "Для удалённого доступа войдите с Passkey владельца.",
+  REMOTE_KEY_UNAVAILABLE: "Ключ недоступен или отозван. Обновите список.",
+  INVALID_REMOTE_QUERY: "Проверьте фильтры журнала.",
+  INVALID_REMOTE_REQUEST: "Проверьте параметры удалённого доступа.",
+  INVALID_LIMIT: "Лимит превышает допустимое значение.",
   CONTROLLER_UNKNOWN: "Контроллер больше не доступен. Обновите список.",
   FIRMWARE_UNKNOWN: "Эта прошивка недоступна. Обновите список.",
   FIRMWARE_TARGET_MISMATCH: "Прошивка не подходит для выбранной модели контроллера.",
@@ -237,6 +243,8 @@ export class SessionClient {
   get generation() { return this.#epoch; }
   get state() { return { authenticated: this.#session?.authenticated === true, principal: this.#session?.principal ? { ...this.#session.principal } : null }; }
   get available() { return this.#session !== null; }
+  get remoteAllowed() { return this.#session?.authenticated === true && ["owner", "admin"].includes(this.#session.principal?.role) && this.#session.auth_method === "passkey"; }
+  get remoteManageAllowed() { return this.remoteAllowed && this.#session.principal?.role === "owner"; }
   clear() {
     this.#epoch++; this.timer.clearTimeout(this.#timer); this.#timer = null; this.#session = null;
     for (const storage of [this.storage, this.persistentStorage]) { try { storage?.removeItem(this.storageKey); } catch { /* Storage may be disabled. */ } }
@@ -377,7 +385,7 @@ export async function saveBrowserPassword(credentials, PasswordCredential, accou
   catch { /* Password Manager is optional and must not undo a successful login. */ }
 }
 
-export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials = globalThis.navigator?.credentials, passwordCredential = globalThis.PasswordCredential, delivery = globalThis.navigator, clipboardItem = globalThis.ClipboardItem, saveBlob, timer, now, storage = null, preferenceStorage = null, persistentStorage = null }) {
+export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials = globalThis.navigator?.credentials, passwordCredential = globalThis.PasswordCredential, delivery = globalThis.navigator, clipboardItem = globalThis.ClipboardItem, saveBlob, timer, now, storage = null, preferenceStorage = null, persistentStorage = null, mountRemoteAdmin = null }) {
   const $ = (id) => doc.getElementById(id);
   const requestPreference = requestNumberPreference(preferenceStorage, apiBase);
   $("login-request-number").value = requestPreference.read();
@@ -414,6 +422,8 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     $("tab-accounts").hidden = !authenticated || principal.role !== "owner";
     if ($("tab-controllers")) $("tab-controllers").hidden = !authenticated || principal.role !== "owner";
     if ($("tab-openings")) $("tab-openings").hidden = !authenticated || principal.role !== "owner";
+    if ($("tab-remote")) $("tab-remote").hidden = !client.remoteAllowed;
+    if ($("remote-view")) $("remote-view").inert = busy || !client.remoteAllowed;
     for (const id of ["login", "show-register", "extra-passkey", "register", "issue", "logout"]) $(id).disabled = busy || !client.available;
     for (const id of ["auth-passkey", "auth-password", "password-account", "password", "remember-password"]) $(id).disabled = busy;
     $("password-login").disabled = busy || !client.available || !passwordAccounts.some((account) => account.id === $("password-account").value && account.password_enabled);
@@ -424,6 +434,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     for (const id of ["refresh-openings", "more-openings", "filter-openings", "openings-apartment"]) if ($(id)) $(id).disabled = busy || !authenticated || principal?.role !== "owner";
   }
   function resetPrivate() {
+    remoteAdmin?.clear();
     historySequence++; accountSequence++;
     openingsSequence++; openingsCursor = null; openingIds = new Set(); openingsApartment = "";
     if ($("openings-view")) {
@@ -815,7 +826,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     const result = await client.request("api/controllers"), images = await client.request("api/controllers/firmware-list");
     if (sequence !== controllerSequence || client.state.principal?.role !== "owner") return;
     if (!Array.isArray(result.controllers) || !Array.isArray(images.firmware) ||
-        result.controllers.some((item) => !/^[a-f0-9]{12}$/.test(item.device_id) || typeof item.gate_id !== "string" || (item.target != null && !["esp32", "esp32s3"].includes(item.target))) ||
+        result.controllers.some((item) => !/^[a-f0-9]{12}$/.test(item.device_id) || typeof item.gate_id !== "string" || (item.target != null && !["esp32", "esp32s3", "esp32s3-barrier"].includes(item.target))) ||
         images.firmware.some((item) => !/^[a-f0-9]{64}$/.test(item.sha256) || typeof item.version !== "string" || typeof item.target !== "string")) throw new ApiError("INVALID_RESPONSE");
     controllers = result.controllers; firmwareImages = images.firmware;
     $("controllers").replaceChildren(); $("controllers-empty").hidden = controllers.length > 0;
@@ -887,13 +898,14 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   function selectView(name) {
     if (name !== "controllers") clearDiagnostics();
     if (name !== "controllers" && $("controller-password")) $("controller-password").value = "";
-    for (const view of ["keys", "accounts", "controllers", "openings"]) {
+    for (const view of ["keys", "accounts", "controllers", "openings", "remote"]) {
       if (!$("tab-" + view)) continue;
       $(view + "-view").hidden = view !== name;
       $("tab-" + view).classList.toggle("selected", view === name);
       if (view === name) $("tab-" + view).setAttribute("aria-current", "page"); else $("tab-" + view).removeAttribute("aria-current");
     }
   }
+  const remoteAdmin = mountRemoteAdmin?.({ doc, client, run, confirm, selectView, el, iconButton, download });
   $("login").addEventListener("click", () => run(login));
   $("auth-passkey").addEventListener("click", () => setAuthMode("passkey"));
   $("auth-password").addEventListener("click", () => setAuthMode("password"));
