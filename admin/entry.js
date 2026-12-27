@@ -1,5 +1,5 @@
-import { createAdminApp } from "./admin.js?v=20261123-remote2";
-import { mountRemoteAdmin } from "./remote-admin.js?v=20261123-remote2";
+import { createAdminApp } from "./admin.js?v=20261227-keylimits1";
+import { mountRemoteAdmin } from "./remote-admin.js?v=20261227-keylimits1";
 
 if (window.self !== window.top) {
   document.body.replaceChildren(document.createTextNode("Откройте панель администратора в отдельной вкладке."));

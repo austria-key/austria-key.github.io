@@ -16,7 +16,7 @@ export function mountRemoteAdmin({ doc, client, run, confirm, selectView, el, ic
   function section(title, body) { const section = el("section"); section.append(el("h2", title), body); view.append(section); return section; }
   function table(headers, body) { const wrap = el("div", null, "table-wrap"), table = el("table"), head = el("thead"), row = el("tr"); headers.forEach((title) => row.append(el("th", title))); head.append(row); table.append(head, body); wrap.append(table); return wrap; }
   section("Удалённый доступ", form); view.append(actions);
-  const keySection = section("Разрешения ключей", table(["Выбор", "Квартира / QR", "Ключ", "Удалённое открытие шлагбаума", "Bluetooth: шлагбаум", "Bluetooth: калитка"], keys));
+  const keySection = section("Разрешения ключей", table(["Выбор", "Квартира / QR", "Ключ", "Удалённое открытие шлагбаума", "Bluetooth: шлагбаум", "Bluetooth: калитка", "Просмотр"], keys));
   section("Смотрят сейчас", table(["Квартира", "QR №", "Сеанс", "Начало", "Действие"], sessions));
   const statsSection = section("Статистика", statistics);
   const limitForm = el("form", null, "form-grid"), limitInputs = {};
@@ -24,7 +24,7 @@ export function mountRemoteAdmin({ doc, client, run, confirm, selectView, el, ic
   for (const [value, title] of [["global", "Общие"], ["key", "Ключ"], ["apartment", "Квартира"]]) { const option = el("option", title); option.value = value; scope.append(option); }
   scopeLabel.append(scope); limitForm.append(scopeLabel);
   const scopeIdLabel = el("label", "Ключ / квартира"), scopeId = el("input"); scopeId.maxLength = 128; scopeIdLabel.append(scopeId); limitForm.append(scopeIdLabel);
-  for (const [name, title, maximum] of [["key_limit", "Секунд на ключ в сутки", 1200], ["apartment_limit", "Секунд на квартиру в сутки", 3600], ["session_seconds", "Длительность сеанса, секунд", 60]]) {
+  for (const [name, title, maximum] of [["key_limit", "Секунд на ключ в сутки", 1200], ["apartment_limit", "Секунд на квартиру в сутки", 3600], ["session_seconds", "Длительность сеанса, секунд", 600]]) {
     const label = el("label", title), input = el("input"); input.type = "number"; input.min = "1"; input.max = String(maximum); input.required = true; input.step = "1"; limitInputs[name] = input; label.append(input); limitForm.append(label);
   }
   const saveLimits = el("button", "Сохранить лимиты"); saveLimits.type = "submit"; limitForm.append(saveLimits);
@@ -38,6 +38,47 @@ export function mountRemoteAdmin({ doc, client, run, confirm, selectView, el, ic
   function subset(names) { const all = query(); for (const key of [...all.keys()]) if (!names.includes(key)) all.delete(key); return all; }
   function time(value) { return value ? new Date(value * 1000).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) : "—"; }
   function line(body, values) { const row = el("tr"); values.forEach((value) => row.append(el("td", value))); body.append(row); return row; }
+  function keyViewLimits(cell, key, current) {
+    const editor = el("form", null, "key-view-editor"), summary = el("span", "", "key-view-summary"); editor.hidden = true;
+    const secondsLabel = el("label", "Таймер, с"), seconds = el("input");
+    seconds.type = "number"; seconds.name = `remote-session-${key.key_id}`; seconds.min = "1"; seconds.max = "600"; seconds.step = "1"; seconds.required = true;
+    seconds.setAttribute("aria-label", `Таймер просмотра: ${key.key_id}`); secondsLabel.append(seconds);
+    const unlimitedLabel = el("label", null, "checkbox-label"), unlimited = el("input"); unlimited.type = "checkbox"; unlimited.name = `remote-unlimited-${key.key_id}`;
+    unlimited.setAttribute("aria-label", `Безлимитный просмотр: ${key.key_id}`); unlimitedLabel.append(unlimited, el("span", "Безлимитный просмотр"));
+    let ready = false;
+    const available = () => current === epoch && client.remoteManageAllowed && key.status !== "revoked";
+    const path = "api/remote/limits?" + new URLSearchParams({ key_id: key.key_id, apartment_id: key.apartment });
+    async function read() {
+      const limits = await client.request(path), duration = limits.session_seconds ?? 60;
+      if (!available()) return false;
+      if (!Number.isInteger(duration) || duration < 1 || duration > 600 || (limits.unlimited != null && typeof limits.unlimited !== "boolean")) throw new Error("INVALID_LIMITS_RESPONSE");
+      seconds.value = String(duration); unlimited.checked = limits.unlimited === true; seconds.disabled = unlimited.checked;
+      seconds.setCustomValidity(""); summary.textContent = unlimited.checked ? "Безлимитный просмотр" : `${duration} с`; ready = true; return true;
+    }
+    const edit = iconButton("view", `Настроить просмотр: ${key.key_id}`, () => run(async () => {
+      if (!available()) return;
+      ready = false;
+      if (await read()) { editor.hidden = false; edit.hidden = true; seconds.focus?.(); }
+    })); edit.disabled = key.status === "revoked";
+    const save = iconButton("approve", `Сохранить таймер: ${key.key_id}`, () => {}); save.type = "submit";
+    const cancel = iconButton("reject", `Отменить таймер: ${key.key_id}`, () => { ready = false; editor.hidden = true; edit.hidden = false; });
+    const commands = el("div", null, "actions"); commands.append(save, cancel); editor.append(secondsLabel, unlimitedLabel, commands); cell.append(edit, summary, editor);
+    seconds.addEventListener("input", () => seconds.setCustomValidity(""));
+    unlimited.addEventListener("change", () => { seconds.disabled = unlimited.checked; if (!unlimited.checked) seconds.value = "60"; seconds.setCustomValidity(""); });
+    editor.addEventListener("submit", (event) => { event.preventDefault(); run(async () => {
+      if (!available() || !ready) return;
+      const duration = Number(seconds.value);
+      if (!unlimited.checked && (!seconds.value.trim() || !Number.isInteger(duration) || duration < 1 || duration > 600)) {
+        seconds.setCustomValidity("Укажите целое число от 1 до 600 секунд."); seconds.reportValidity(); return;
+      }
+      seconds.setCustomValidity("");
+      const limits = unlimited.checked ? { unlimited: true } : { session_seconds: duration, unlimited: false };
+      const description = `${key.apartment}, QR № ${key.apartment_number}: ${unlimited.checked ? "безлимитный просмотр" : `сеанс ${duration} с`}. Разрешения ключа не изменятся.`;
+      if (!await confirm("Изменить просмотр ключа?", description, "Сохранить", false) || !available()) return;
+      await client.request("api/remote/limits", { body: { scope: "key", scope_id: key.key_id, limits } });
+      if (await read()) { editor.hidden = true; edit.hidden = false; }
+    }, { mutation: true }); });
+  }
   async function load() {
     if (!client.remoteAllowed) return;
     const current = ++epoch;
@@ -52,12 +93,13 @@ export function mountRemoteAdmin({ doc, client, run, confirm, selectView, el, ic
     if (current !== epoch || !client.remoteAllowed) return;
     chosen.clear(); keys.replaceChildren(); sessions.replaceChildren(); events.replaceChildren(); statistics.replaceChildren();
     for (const key of result.keys) {
-      const row = line(keys, ["", `${key.apartment} / № ${key.apartment_number}`, key.key_id, "", "", ""]), check = el("input"); check.type = "checkbox"; check.disabled = key.status === "revoked"; check.setAttribute("aria-label", `Выбрать ключ ${key.key_id}`);
+      const row = line(keys, ["", `${key.apartment} / № ${key.apartment_number}`, key.key_id, "", "", "", ""]), check = el("input"); check.type = "checkbox"; check.disabled = key.status === "revoked"; check.setAttribute("aria-label", `Выбрать ключ ${key.key_id}`);
       check.addEventListener("change", () => check.checked ? chosen.add(key.key_id) : chosen.delete(key.key_id)); row.children[0].append(check);
       for (const [index, permission, title] of [[3, "remote_open", "Удалённое открытие шлагбаума"], [4, "ble_gate", "Bluetooth: шлагбаум"], [5, "ble_wicket", "Bluetooth: калитка"]]) {
         const toggle = el("input"); toggle.type = "checkbox"; toggle.checked = key[permission] === true; toggle.disabled = key.status === "revoked"; toggle.setAttribute("aria-label", `${title}: ${key.key_id}`);
         toggle.addEventListener("change", () => run(async () => { if (!client.remoteManageAllowed) return; if (!await confirm("Изменить разрешение?", `${key.apartment}, QR № ${key.apartment_number}: ${title.toLowerCase()} ${toggle.checked ? "разрешить" : "запретить"}.`, "Сохранить", !toggle.checked)) { toggle.checked = !toggle.checked; return; } await client.request("api/remote/permissions", { body: { key_ids: [key.key_id], [permission]: toggle.checked } }); await load(); }, { mutation: true })); row.children[index].append(toggle);
       }
+      keyViewLimits(row.children[6], key, current);
     }
     for (const session of active.sessions) {
       const row = line(sessions, [session.apartment_id, session.qr_number == null ? "Неизвестен" : `№ ${session.qr_number}`, session.session_id, time(session.started_at), ""]); row.children[1].title = session.key_id;
