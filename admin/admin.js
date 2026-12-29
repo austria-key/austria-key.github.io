@@ -9,6 +9,17 @@ const icons = {
   approve: ["m20 6-11 11-5-5"], reject: ["m18 6-12 12", "M6 6l12 12"],
 };
 const labels = { pending: "Не использован", active: "Активирован", revoked: "Отозван" };
+export function controllerRole(item) {
+  if (typeof item?.version !== "string" || !item.version) return "Роль не определена";
+  if (item.version.endsWith("-led-test")) return "Тестовый контроллер";
+  const barrier = item.version.endsWith("-barrier");
+  if (barrier !== (item.target === "esp32s3-barrier")) return "Роль не подтверждена";
+  return barrier ? "Шлагбаум" : "Калитка";
+}
+function compatibleFirmware(controller, image) {
+  return controller != null && image.target === controller.target &&
+    ["Калитка", "Шлагбаум", "Тестовый контроллер"].includes(controllerRole(controller)) && controllerRole(controller) === controllerRole(image);
+}
 const diagnosticStages = { wifi: "Wi-Fi", ble: "Bluetooth", activation: "Активация", registry: "Синхронизация доступа", identity: "Проверка контроллера" };
 const diagnosticCodes = { prerequisite_wifi: "Нет Wi-Fi", prerequisite_time: "Время не подтверждено", prerequisite_config: "Нет настроек", http_begin: "Не удалось начать HTTPS", transport: "Ошибка соединения", http_status: "Ответ HTTP", body_parse: "Ошибка чтения ответа", sync_failed: "Синхронизация не завершена", success: "Успешно", disconnected: "Соединение разорвано", connected: "Соединение установлено", advertising_failed: "Ошибка объявления Bluetooth", advertising_restarted: "Объявление Bluetooth возобновлено", idle_timeout: "Соединение закрыто из-за бездействия", state_recovered: "Состояние Bluetooth восстановлено", hello: "Запрос соединения получен", command_received: "Команда открытия получена", result_ready: "Ответ на команду подготовлен", relay_pulse: "Сигнал открытия подан на реле", connection_failed: "Ошибка подключения Bluetooth", advertising_refreshed: "Объявление Bluetooth обновлено", host_stalled: "Обработка Bluetooth не отвечает" };
 const crashReasons = { abort: "Программная аварийная остановка", exception: "Исключение", watchdog: "Сторожевой таймер", other: "Другая авария" };
@@ -748,7 +759,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     if (!item || client.state.principal?.role !== "owner") throw new ApiError("OWNER_REQUIRED");
     return item;
   }
-  function controllerLabel(item) { return `${item.gate_id} · ${item.device_id} · ${item.target}`; }
+  function controllerLabel(item) { return `${controllerRole(item)} · ${item.device_id} · ${item.gate_id} · ${item.target || "Модель не определена"}`; }
   function clearDiagnostics() {
     diagnosticsSequence++; diagnosticsDevice = null;
     if (!$("controller-diagnostics")) return;
@@ -761,7 +772,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   async function loadDiagnostics(deviceId) {
     if (client.state.principal?.role !== "owner" || !controllers.some((item) => item.device_id === deviceId)) return;
     const sequence = ++diagnosticsSequence; diagnosticsDevice = deviceId;
-    $("controller-diagnostics").hidden = false; $("controller-diagnostics-title").textContent = `Диагностика · ${deviceId}`;
+    $("controller-diagnostics").hidden = false; $("controller-diagnostics-title").textContent = `Диагностика · ${controllerRole(controllers.find((item) => item.device_id === deviceId))} · ${deviceId}`;
     $("controller-diagnostics-summary").replaceChildren(); $("controller-diagnostics-events").replaceChildren();
     $("controller-diagnostics-crashes").replaceChildren(); $("controller-crashes").hidden = true;
     $("controller-diagnostics-empty").hidden = true; $("controller-diagnostics-status").textContent = "Получение последнего снимка…";
@@ -815,7 +826,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   function updateFirmwareChoices() {
     const selected = controllers.find((item) => item.device_id === $("firmware-controller").value);
     $("controller-firmware").replaceChildren();
-    for (const image of firmwareImages.filter((item) => item.target === selected?.target)) {
+    for (const image of firmwareImages.filter((item) => compatibleFirmware(selected, item))) {
       const option = el("option", `${image.version} · ${image.target} · ${image.sha256.slice(0, 8)}`); option.value = image.sha256; $("controller-firmware").append(option);
     }
     updateControls();
@@ -833,7 +844,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     const statuses = { pending: "Ожидает связи", accepted: "Принято контроллером", firmware_booting: "Проверка новой прошивки", firmware_confirmed: "Прошивка обновлена", firmware_failed: "Ошибка прошивки", wifi_confirmed: "Wi-Fi изменён", wifi_rolled_back: "Возврат к прежнему Wi-Fi", rebooting: "Перезапуск начат", reboot_confirmed: "Перезапуск подтверждён", superseded: "Отменено перезагрузкой", expired: "Срок истёк" };
     for (const item of controllers) {
       const row = el("tr");
-      for (const value of [item.device_id, item.gate_id, item.target || "Не определена", item.version || "—", item.last_seen ? date(item.last_seen) : "Нет связи", statuses[item.management_status] || "Нет задания"]) row.append(el("td", value));
+      for (const value of [`${controllerRole(item)} · ${item.device_id}`, item.gate_id, item.target || "Не определена", item.version || "—", item.last_seen ? date(item.last_seen) : "Нет связи", statuses[item.management_status] || "Нет задания"]) row.append(el("td", value));
       const diagnostics = el("td"); diagnostics.append(iconButton("view", `Диагностика контроллера ${item.device_id}`, () => run(() => loadDiagnostics(item.device_id)))); row.append(diagnostics);
       const restart = el("td"); restart.append(iconButton("reboot", "Перезагрузить контроллер", () => run(() => rebootController(item.device_id), { mutation: true }))); row.append(restart);
       $("controllers").append(row);
@@ -850,7 +861,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     const item = controllers.find((controller) => controller.device_id === deviceId);
     if (!item) throw new ApiError("CONTROLLER_NOT_REGISTERED");
     const generation = client.generation;
-    if (!await confirm("Перезагрузить контроллер?", `Калитка: ${item.gate_id}\nКонтроллер: ${item.device_id}\nПосле получения задания контроллер перезапустится и будет временно недоступен. Ожидающие передачи изменения Wi-Fi и обновления прошивки будут отменены; история заданий сохранится. Уже переданную или выполняющуюся операцию перезагрузка не прервёт. Настройки Wi-Fi и ключи сохранятся. Эта команда не открывает калитку.`, "Перезагрузить", false)) return;
+    if (!await confirm("Перезагрузить контроллер?", `${controllerLabel(item)}\nПосле получения задания контроллер перезапустится и будет временно недоступен. Ожидающие передачи изменения Wi-Fi и обновления прошивки будут отменены; история заданий сохранится. Уже переданную или выполняющуюся операцию перезагрузка не прервёт. Настройки Wi-Fi и ключи сохранятся. Эта команда не даёт сигнал открытия.`, "Перезагрузить", false)) return;
     if (client.generation !== generation || client.state.principal?.role !== "owner") throw new ApiError("SESSION_CHANGED");
     const result = await client.request("api/controllers/reboot", { body: { device_id: item.device_id, gate_id: item.gate_id } });
     if (result.device_id !== item.device_id || !["pending", "accepted", "rebooting"].includes(result.status) || !Number.isSafeInteger(result.sequence) || result.sequence < 1) throw new ApiError("INVALID_RESPONSE");
@@ -889,7 +900,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     await loadControllers();
   }
   async function changeControllerFirmware() {
-    const item = selectedController("firmware-controller"), image = firmwareImages.find((entry) => entry.sha256 === $("controller-firmware").value && entry.target === item.target);
+    const item = selectedController("firmware-controller"), image = firmwareImages.find((entry) => entry.sha256 === $("controller-firmware").value && compatibleFirmware(item, entry));
     if (!image) throw new ApiError("FIRMWARE_TARGET_MISMATCH");
     if (!await confirm("Обновить прошивку?", `${controllerLabel(item)}\nТекущая версия: ${item.version || "неизвестна"}\nНовая версия: ${image.version}\nМодель: ${image.target}\nВо время установки контроллер перезапустится и будет временно недоступен.`, "Отправить задание", false)) return;
     await client.request("api/controllers/firmware", { body: { device_id: item.device_id, gate_id: item.gate_id, sha256: image.sha256, version: image.version } });

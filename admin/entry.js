@@ -1,4 +1,4 @@
-import { createAdminApp } from "./admin.js?v=20261227-keylimits1";
+import { createAdminApp } from "./admin.js?v=20261229-controller-role1";
 import { mountRemoteAdmin } from "./remote-admin.js?v=20261227-keylimits1";
 
 if (window.self !== window.top) {
