@@ -36,8 +36,13 @@
 <main>
   <h1>Austria Key: Complete Reviewer Guide</h1>
   <p><strong>App name:</strong> <span lang="ru">Австрия Ключ</span> (Austria Key). <strong>Operator:</strong> TSN <span lang="ru">«Астрия»</span> (Astria). The app and operator names intentionally differ.</p>
-  <p><strong>Review candidates:</strong> iOS/iPadOS <strong>2.0.1 (37)</strong>, iOS/iPadOS 17 or later; Android <strong>2.0.1 (23)</strong>, Android 8.0 or later. Android package: <code>ru.austria.key</code>. iOS bundle: <code>app.bluetoothrelay.ios</code>.</p>
+  <p><strong>Review candidates:</strong> iOS/iPadOS <strong>2.0.1 (37)</strong>, iOS/iPadOS 17 or later; Android <strong>2.0.2 (24)</strong>, Android 8.0 or later. Android package: <code>ru.austria.key</code>. iOS bundle: <code>app.bluetoothrelay.ios</code>.</p>
   <p><small>Instructions describe these candidates, not earlier test builds. The submitted apps have a Russian interface; this English guide translates the actual control labels. Store approval, tester availability and physical-device verification are separate matters.</small></p>
+  <section>
+    <h2>Barrier camera views in Android 2.0.2 (24)</h2>
+    <p>With an activated key and remote access, the default live view is <span lang="ru">Шлагбаум</span> (barrier). Swipe left on the image for <span lang="ru">Номер</span> (vehicle and license plate), or right to return. Only one stream plays. Both views share the same timer. Sending an open command returns the display to the wide view immediately; this does not prove that the barrier moved. An unavailable second camera also returns to the wide view. Opening requires a fresh image.</p>
+    <p>No recording or license plate recognition is performed by the app. The local demonstration illustrates the barrier without access to private live images or hardware. Public import samples do not unlock cameras. iOS 2.0.1 (37) and Android 2.0.1 (23) retain the single view.</p>
+  </section>
   <p class="notice"><strong>Review without hardware is supported for interface, documents and credential import.</strong> Demo does not perform Bluetooth access. The public QR/JSON files below are deliberately unregistered import samples: they cannot activate or open a real gate. Actual opening additionally requires a nearby compatible controller and a separately issued operational review credential.</p>
   <section><h2>2.0: Test the barrier without operating real equipment</h2>
   <p>Use Settings → «Демонстрационный режим», then return to the home screen and select «Шлагбаум». The scene is a local illustration, not CCTV. Release before the ring fills to cancel. Hold for 0.6 seconds to animate the arm lifting and returning. Select «Калитка» to test the ordinary gate interface. Neither simulation issues a real command.</p>
@@ -199,7 +204,7 @@
 
   <section id="real-access">
     <h2>8. Actual gate opening</h2>
-    <p>Android 2.0.1 automatically discovers compatible controllers for the assigned gate and pinned public key. Adding each controller separately is not required; existing system associations remain a fallback. One main button is retained. A discovery name or address alone does not authenticate the controller or grant access.</p>
+    <p>Android automatically discovers compatible controllers for the assigned gate and pinned public key. Adding each controller separately is not required; existing system associations remain a fallback. One main button is retained. A discovery name or address alone does not authenticate the controller or grant access.</p>
     <p><strong>Operational review access is separate from these public samples.</strong> Any additional credential-supply instructions are provided privately through the store review console. This page does not publish a user's QR, property number, activation code, private key or review-portal password. It does not claim that a portal URL or an operational key has already been delivered. If no operational review access was supplied, contact the developer before attempting the hardware test.</p>
     <ol>
       <li>Use a supported physical phone and a nearby compatible controller on a safe test stand. Import the individually issued operational review QR/JSON into an empty app, not one of the public samples.</li>
@@ -275,7 +280,7 @@
 
   <section id="privacy">
     <h2>12. Local operation and data</h2>
-    <p>Bluetooth opening works without Internet on the phone. Android declares INTERNET for remote access. The app uses HTTPS for authenticated requests and WebRTC or HTTPS images for the barrier camera. No phone microphone or phone camera is needed to view the stream.</p>
+    <p>Bluetooth opening works without Internet on the phone. Android declares INTERNET for remote access. The app uses HTTPS for authenticated requests and HTTPS video, WebRTC or fallback HTTPS images for the barrier cameras. No phone microphone or phone camera is needed to view the stream.</p>
     <p>The phone's non-exportable signing key remains in protected device-only storage (Secure Enclave/Keychain on iOS and Android Keystore on Android). The controller authenticates the phone and the app verifies the controller. Signed fresh challenges protect commands against reuse; this guide does not claim payload confidentiality or that a bare Bluetooth connection is sufficient authorization.</p>
     <p>The operator links the issued key, phone public key and property to permissions, opening events, viewing times and quotas. The private key stays on the device. Activation is performed through a nearby controller.</p>
     <p>Browser downloads, app-link fallback pages, cloud-file providers and store services are separate network actions. The Google Play-distributed Android build has Google Play automatic source-of-install protection enabled; Play services may occasionally need internet for their own checks or offer the official store version after an unofficial installation. This check does not authorize physical access. It is not an iOS behavior.</p>
@@ -303,7 +308,7 @@
 
   <section id="ru" lang="ru">
     <h2>Краткое резюме на русском</h2>
-    <p>В версии 2.0.1 калитка и шлагбаум открываются по Bluetooth. Для удалённого открытия шлагбаума нужны интернет, активированный ключ, разрешение и свежее изображение. Для проверки без оборудования включите демонстрацию, выберите «Шлагбаум» и удерживайте кнопку 0,6 секунды. Стрела поднимется только на иллюстрации.</p>
+    <p>В версиях 2.0.1 и 2.0.2 калитка и шлагбаум открываются по Bluetooth. Для удалённого открытия шлагбаума нужны интернет, активированный ключ, разрешение и свежее изображение. Для проверки без оборудования включите демонстрацию, выберите «Шлагбаум» и удерживайте кнопку 0,6 секунды. Стрела поднимется только на иллюстрации.</p>
     <p>Для проверки интерфейса без оборудования прокрутите настройки вниз после документов и версии, включите «Демонстрационный режим» и нажмите «Готово». По умолчанию и на публичных скриншотах режим выключен. Публичные QR и JSON A/B проверяют только импорт и не дают реального доступа.</p>
     <p>Проверяйте образцы в пустом приложении. После импорта верните Demo в положение «включено»: на iOS новый импорт выключает его автоматически. Для следующего способа импорта удаляйте только сохранённый публичный образец, никогда не удаляйте реальный ключ пользователя. Повтор A не заменяет доступ. При B поверх A iOS отказывает, Android запрашивает подтверждение замены; для проверки сохранности выберите «Отмена», затем отдельно удалите только A и импортируйте B.</p>
     <p>В iOS 37 виджетов нет. Android build 23. В Android ярлык открывает приложение, а виджет открытия выполняет команду после необходимой системной разблокировки. Фоновый режим выбирается отдельно: «Выключено», «Уведомление» или «Автоматически». Доставка зависит от ОС и Bluetooth. Подтверждение команды не измеряет положение калитки.</p>
