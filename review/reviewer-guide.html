@@ -36,11 +36,11 @@
 <main>
   <h1>Austria Key: Complete Reviewer Guide</h1>
   <p><strong>App name:</strong> <span lang="ru">Австрия Ключ</span> (Austria Key). <strong>Operator:</strong> TSN <span lang="ru">«Астрия»</span> (Astria). The app and operator names intentionally differ.</p>
-  <p><strong>Review candidates:</strong> iOS/iPadOS <strong>2.0.0 (34)</strong>, iOS/iPadOS 17 or later; Android <strong>2.0.0 (19)</strong>, Android 8.0 or later. Android package: <code>ru.austria.key</code>. iOS bundle: <code>app.bluetoothrelay.ios</code>.</p>
+  <p><strong>Review candidates:</strong> iOS/iPadOS <strong>2.0.1 (37)</strong>, iOS/iPadOS 17 or later; Android <strong>2.0.1 (23)</strong>, Android 8.0 or later. Android package: <code>ru.austria.key</code>. iOS bundle: <code>app.bluetoothrelay.ios</code>.</p>
   <p><small>Instructions describe these candidates, not earlier test builds. The submitted apps have a Russian interface; this English guide translates the actual control labels. Store approval, tester availability and physical-device verification are separate matters.</small></p>
   <p class="notice"><strong>Review without hardware is supported for interface, documents and credential import.</strong> Demo does not perform Bluetooth access. The public QR/JSON files below are deliberately unregistered import samples: they cannot activate or open a real gate. Actual opening additionally requires a nearby compatible controller and a separately issued operational review credential.</p>
   <section><h2>2.0: Test the barrier without operating real equipment</h2>
-  <p>Use Settings → «Демонстрационный режим», then return to the home screen and select «Шлагбаум». The scene is a local illustration, not CCTV. Release before one second to cancel. Hold for one second to animate the arm lifting and returning. Select «Калитка» to test the ordinary gate interface. Neither simulation issues a real command.</p>
+  <p>Use Settings → «Демонстрационный режим», then return to the home screen and select «Шлагбаум». The scene is a local illustration, not CCTV. Release before the ring fills to cancel. Hold for 0.6 seconds to animate the arm lifting and returning. Select «Калитка» to test the ordinary gate interface. Neither simulation issues a real command.</p>
   <p>Test import separately on an empty device: <a href="demo-access.png">QR image</a> or <a href="demo-access.json" download>JSON file</a>. These samples cannot activate access, stream live video or operate equipment.</p>
   <p>Live remote access requires prior Bluetooth activation, operator permission, Internet and a fresh video frame. At the end of a timed session (60 seconds by default) the open control is replaced with «Возобновить просмотр». A new session requires an explicit tap, remaining quota and a new frame before opening. Default daily limits are 20 minutes per key and 60 minutes per property (Moscow time). The owner can adjust session duration or allow unlimited viewing for service keys. This does not grant camera access. Only a manual action can operate a barrier, including over Bluetooth.</p></section>
 
@@ -176,7 +176,7 @@
   </section>
 
   <section id="permissions">
-    <p>Android build 19 declares location hardware optional, avoiding an installation requirement implied by legacy foreground BLE-scan permission. GPS coordinates are not read; Android 8–11 foreground location permission for Bluetooth discovery remains unchanged.</p>
+    <p>Android build 23 declares location hardware optional, avoiding an installation requirement implied by legacy foreground BLE-scan permission. GPS coordinates are not read; Android 8–11 foreground location permission for Bluetooth discovery remains unchanged.</p>
     <h2>7. Permissions</h2>
     <div class="table-wrap">
       <table>
@@ -199,7 +199,7 @@
 
   <section id="real-access">
     <h2>8. Actual gate opening</h2>
-    <p>Android 2.0.0 automatically discovers compatible controllers for the assigned gate and pinned public key. Adding each controller separately is not required; existing system associations remain a fallback. One main button is retained. A discovery name or address alone does not authenticate the controller or grant access.</p>
+    <p>Android 2.0.1 automatically discovers compatible controllers for the assigned gate and pinned public key. Adding each controller separately is not required; existing system associations remain a fallback. One main button is retained. A discovery name or address alone does not authenticate the controller or grant access.</p>
     <p><strong>Operational review access is separate from these public samples.</strong> Any additional credential-supply instructions are provided privately through the store review console. This page does not publish a user's QR, property number, activation code, private key or review-portal password. It does not claim that a portal URL or an operational key has already been delivered. If no operational review access was supplied, contact the developer before attempting the hardware test.</p>
     <ol>
       <li>Use a supported physical phone and a nearby compatible controller on a safe test stand. Import the individually issued operational review QR/JSON into an empty app, not one of the public samples.</li>
@@ -234,7 +234,7 @@
 
   <section id="widgets">
     <h2>10. Android widgets only</h2>
-    <p><strong>iOS build 34 contains no widgets.</strong> The following section applies only to Android build 19.</p>
+    <p><strong>iOS build 37 contains no widgets.</strong> The following section applies only to Android build 23.</p>
     <ol>
       <li>In Settings choose <span lang="ru">«Добавить ярлык приложения»</span> to add the launcher. Tapping this widget opens the app only; it intentionally does not send an opening command.</li>
       <li>Choose <span lang="ru">«Добавить виджет открытия»</span> for direct opening. If the launcher does not support the pinning request, use its normal widget list to add an Austria Key widget.</li>
@@ -285,7 +285,7 @@
 
   <section id="evidence">
     <h2>13. Evidence and limitations</h2>
-    <p><strong>Apple:</strong> The earlier build 8 recording demonstrates physical gate operation only. It is not a physical test of build 34 or remote barrier control. Discovery, handshake timing, lifecycle and RSSI handling have changed.</p>
+    <p><strong>Apple:</strong> The earlier build 8 recording demonstrates physical gate operation only. It is not a physical test of build 37 or remote barrier control. Discovery, handshake timing, lifecycle and RSSI handling have changed.</p>
     <p><strong>Android:</strong> the following owner-supplied recordings show a physical Android device. They are documentation of the recorded scenarios, not evidence that the app was installed through Google Play.</p>
     <ul>
       <li><a href="https://austria-key.github.io/review/android-services-9f6c3d6a/android-background-inspected.mp4">Android background-mode demonstration</a>: the screen-on setting is enabled and the persistent service notification is shown. This clip does not document disabling the option or a direct-widget command.</li>
@@ -303,10 +303,10 @@
 
   <section id="ru" lang="ru">
     <h2>Краткое резюме на русском</h2>
-    <p>В версии 2.0.0 калитка и шлагбаум открываются по Bluetooth. Для удалённого открытия шлагбаума нужны интернет, активированный ключ, разрешение и свежее изображение. Для проверки без оборудования включите демонстрацию, выберите «Шлагбаум» и удерживайте кнопку одну секунду. Стрела поднимется только на иллюстрации.</p>
+    <p>В версии 2.0.1 калитка и шлагбаум открываются по Bluetooth. Для удалённого открытия шлагбаума нужны интернет, активированный ключ, разрешение и свежее изображение. Для проверки без оборудования включите демонстрацию, выберите «Шлагбаум» и удерживайте кнопку 0,6 секунды. Стрела поднимется только на иллюстрации.</p>
     <p>Для проверки интерфейса без оборудования прокрутите настройки вниз после документов и версии, включите «Демонстрационный режим» и нажмите «Готово». По умолчанию и на публичных скриншотах режим выключен. Публичные QR и JSON A/B проверяют только импорт и не дают реального доступа.</p>
     <p>Проверяйте образцы в пустом приложении. После импорта верните Demo в положение «включено»: на iOS новый импорт выключает его автоматически. Для следующего способа импорта удаляйте только сохранённый публичный образец, никогда не удаляйте реальный ключ пользователя. Повтор A не заменяет доступ. При B поверх A iOS отказывает, Android запрашивает подтверждение замены; для проверки сохранности выберите «Отмена», затем отдельно удалите только A и импортируйте B.</p>
-    <p>В iOS 34 виджетов нет. Android build 19. В Android ярлык открывает приложение, а виджет открытия выполняет команду после необходимой системной разблокировки. Фоновый режим выбирается отдельно: «Выключено», «Уведомление» или «Автоматически». Доставка зависит от ОС и Bluetooth. Подтверждение команды не измеряет положение калитки.</p>
+    <p>В iOS 37 виджетов нет. Android build 23. В Android ярлык открывает приложение, а виджет открытия выполняет команду после необходимой системной разблокировки. Фоновый режим выбирается отдельно: «Выключено», «Уведомление» или «Автоматически». Доставка зависит от ОС и Bluetooth. Подтверждение команды не измеряет положение калитки.</p>
     <p>Настоящая проверка требует выданного рабочего доступа и совместимого контроллера рядом. Рабочие тестовые QR и сведения доступа передаются ревьюеру приватно, не через эту публичную страницу. Поддержка: <a href="mailto:info@kk-austria.info">info@kk-austria.info</a>.</p>
   </section>
 
