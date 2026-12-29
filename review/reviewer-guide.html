@@ -36,7 +36,7 @@
 <main>
   <h1>Austria Key: Complete Reviewer Guide</h1>
   <p><strong>App name:</strong> <span lang="ru">Австрия Ключ</span> (Austria Key). <strong>Operator:</strong> TSN <span lang="ru">«Астрия»</span> (Astria). The app and operator names intentionally differ.</p>
-  <p><strong>Review candidates:</strong> iOS/iPadOS <strong>2.0.2 (41)</strong>, iOS/iPadOS 17 or later; Android <strong>2.0.2 (25)</strong>, Android 8.0 or later. Android package: <code>ru.austria.key</code>. iOS bundle: <code>app.bluetoothrelay.ios</code>.</p>
+  <p><strong>Review candidates:</strong> iOS/iPadOS <strong>2.0.2 (41)</strong>, iOS/iPadOS 17 or later; Android <strong>2.0.2 (26)</strong>, Android 8.0 or later. Android package: <code>ru.austria.key</code>. iOS bundle: <code>app.bluetoothrelay.ios</code>.</p>
   <p><small>Instructions describe these candidates, not earlier test builds. The submitted apps have a Russian interface; this English guide translates the actual control labels. Store approval, tester availability and physical-device verification are separate matters.</small></p>
   <section>
     <h2>Barrier camera views in iOS and Android 2.0.2</h2>
@@ -181,7 +181,7 @@
   </section>
 
   <section id="permissions">
-    <p>Android build 25 declares location hardware optional, avoiding an installation requirement implied by legacy foreground BLE-scan permission. GPS coordinates are not read; Android 8–11 foreground location permission for Bluetooth discovery remains unchanged.</p>
+    <p>Android build 26 declares location hardware optional, avoiding an installation requirement implied by legacy foreground BLE-scan permission. GPS coordinates are not read; Android 8–11 foreground location permission for Bluetooth discovery remains unchanged.</p>
     <h2>7. Permissions</h2>
     <div class="table-wrap">
       <table>
@@ -239,7 +239,7 @@
 
   <section id="widgets">
     <h2>10. Android widgets only</h2>
-    <p><strong>iOS build 41 contains no widgets.</strong> The following section applies only to Android build 25.</p>
+    <p><strong>iOS build 41 contains no widgets.</strong> The following section applies only to Android build 26.</p>
     <ol>
       <li>In Settings choose <span lang="ru">«Добавить ярлык приложения»</span> to add the launcher. Tapping this widget opens the app only; it intentionally does not send an opening command.</li>
       <li>Choose <span lang="ru">«Добавить виджет открытия»</span> for direct opening. If the launcher does not support the pinning request, use its normal widget list to add an Austria Key widget.</li>
@@ -311,7 +311,7 @@
     <p>В версиях 2.0.1 и 2.0.2 калитка и шлагбаум открываются по Bluetooth. Для удалённого открытия шлагбаума нужны интернет, активированный ключ, разрешение и свежее изображение. Для проверки без оборудования включите демонстрацию, выберите «Шлагбаум» и удерживайте кнопку 0,6 секунды. Стрела поднимется только на иллюстрации.</p>
     <p>Для проверки интерфейса без оборудования прокрутите настройки вниз после документов и версии, включите «Демонстрационный режим» и нажмите «Готово». По умолчанию и на публичных скриншотах режим выключен. Публичные QR и JSON A/B проверяют только импорт и не дают реального доступа.</p>
     <p>Проверяйте образцы в пустом приложении. После импорта верните Demo в положение «включено»: на iOS новый импорт выключает его автоматически. Для следующего способа импорта удаляйте только сохранённый публичный образец, никогда не удаляйте реальный ключ пользователя. Повтор A не заменяет доступ. При B поверх A iOS отказывает, Android запрашивает подтверждение замены; для проверки сохранности выберите «Отмена», затем отдельно удалите только A и импортируйте B.</p>
-    <p>В iOS 41 виджетов нет. Android build 25. В Android ярлык открывает приложение, а виджет открытия выполняет команду после необходимой системной разблокировки. Фоновый режим выбирается отдельно: «Выключено», «Уведомление» или «Автоматически». Доставка зависит от ОС и Bluetooth. Подтверждение команды не измеряет положение калитки.</p>
+    <p>В iOS 41 виджетов нет. Android build 26. В Android ярлык открывает приложение, а виджет открытия выполняет команду после необходимой системной разблокировки. Фоновый режим выбирается отдельно: «Выключено», «Уведомление» или «Автоматически». Доставка зависит от ОС и Bluetooth. Подтверждение команды не измеряет положение калитки.</p>
     <p>Настоящая проверка требует выданного рабочего доступа и совместимого контроллера рядом. Рабочие тестовые QR и сведения доступа передаются ревьюеру приватно, не через эту публичную страницу. Поддержка: <a href="mailto:info@kk-austria.info">info@kk-austria.info</a>.</p>
   </section>
 
