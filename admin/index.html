@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://a.tlgrm.cx; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Австрия Ключ: администратор</title>
-  <link rel="stylesheet" href="admin.css?v=20261230-qr4">
-  <script type="module" src="entry.js?v=20261230-qr4"></script>
+  <link rel="stylesheet" href="admin.css?v=20261231-ux1">
+  <script type="module" src="entry.js?v=20261231-ux1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -29,7 +29,7 @@
         <form id="password-form" class="password-form">
           <label>Администратор<select id="password-account" name="username" autocomplete="username" required></select></label>
           <label>Пароль<input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
-          <label class="checkbox-label"><input id="remember-password" type="checkbox" checked>Сохранить пароль</label>
+          <label class="checkbox-label"><input id="remember-password" type="checkbox">Оставаться в системе на этом устройстве</label>
           <button id="password-login" class="primary" type="submit" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Войти</button>
         </form>
         <p id="password-accounts-empty" class="muted" hidden>Парольный вход пока не подключён. Обратитесь к владельцу.</p>
@@ -48,7 +48,24 @@
       <div id="registration-result" class="registration-result" hidden></div>
     </section>
     <div id="admin-view" hidden>
-      <nav class="tabs" aria-label="Разделы"><button id="tab-keys" class="selected" aria-current="page">Выдачи QR</button><button id="tab-accounts" hidden>Администраторы</button><button id="tab-controllers" hidden>Контроллеры</button><button id="tab-openings" hidden>Журнал открытий</button></nav>
+      <nav class="tabs main-tabs" aria-label="Разделы">
+        <button id="tab-keys" class="selected" aria-current="page">Ключи</button>
+        <button id="tab-openings" hidden>Открытия</button>
+        <button id="tab-remote" hidden>Видео</button>
+        <button id="tab-more" hidden aria-expanded="false" aria-controls="more-nav">Ещё</button>
+      </nav>
+      <nav id="more-nav" class="tabs remote-tabs" aria-label="Другие разделы" hidden>
+        <button id="tab-accounts" hidden>Администраторы</button>
+        <button id="tab-controllers" hidden>Контроллеры</button>
+      </nav>
+      <nav id="key-nav" class="tabs remote-tabs" aria-label="Управление ключами" hidden>
+        <button id="key-history" aria-pressed="true">Выдача и история</button>
+        <button id="key-rights" aria-pressed="false">Права</button>
+      </nav>
+      <section id="passkey-prompt" hidden>
+        <h2>Для этого раздела войдите с Passkey</h2>
+        <button type="button" class="primary" id="passkey-again">Войти с Passkey</button>
+      </section>
       <div id="keys-view">
         <section>
           <h2>Выдать доступ</h2>
@@ -57,20 +74,21 @@
             <label class="quantity">Количество QR<input id="quantity" name="quantity" type="number" min="1" max="50" value="1" step="1" required></label>
             <div class="issue-permissions full" role="group" aria-labelledby="issue-rights-title" aria-describedby="issue-reserved-note issue-activation-note">
               <span id="issue-rights-title">Права для всех QR в этом выпуске</span>
-              <label class="checkbox-label"><input id="issue-ble-wicket" name="ble_wicket" type="checkbox" checked>Bluetooth: калитка</label>
-              <label class="checkbox-label"><input id="issue-ble-gate" name="ble_gate" type="checkbox" checked>Bluetooth: шлагбаум</label>
-              <label class="checkbox-label"><input id="issue-remote-open" name="remote_open" type="checkbox" checked>Шлагбаум удалённо</label>
+              <label class="checkbox-label"><input id="issue-ble-wicket" name="ble_wicket" type="checkbox" aria-describedby="issue-activation-note" checked>Bluetooth: калитка</label>
+              <label class="checkbox-label"><input id="issue-ble-gate" name="ble_gate" type="checkbox" aria-describedby="issue-activation-note" checked>Bluetooth: шлагбаум</label>
+              <label class="checkbox-label"><input id="issue-remote-open" name="remote_open" type="checkbox" checked>Камеры и открытие шлагбаума через интернет</label>
             </div>
             <p class="admin-notice full" id="issue-reserved-note" hidden>Номер 0/9 предназначен для проверки Google Play. Шлагбаум и камеры недоступны.</p>
-            <p class="admin-notice full" id="issue-activation-note" hidden>Чтобы активировать новый ключ, нужно разрешить Bluetooth хотя бы для калитки или шлагбаума.</p>
-            <button id="issue" class="primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Выпустить QR</button>
+            <p class="admin-notice full" id="issue-activation-note" role="alert" hidden>Для активации разрешите Bluetooth хотя бы для калитки или шлагбаума.</p>
+            <div class="actions full"><button id="issue" class="primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Выпустить QR</button></div>
           </form>
+          <p id="issue-result" role="status" hidden></p>
           <div id="batch-result" class="batch-result" hidden></div>
         </section>
         <section>
           <div class="section-heading"><h2>История выдач</h2><button id="refresh-history" class="icon-button" title="Обновить историю" aria-label="Обновить историю"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button></div>
           <form id="filter-form" class="filters"><label>Квартира<input id="filter-apartment" placeholder="Все квартиры" maxlength="11" autocomplete="off"></label><label>Статус<select id="filter-status"><option value="">Все статусы</option><option value="pending">Не использован</option><option value="active">Активирован</option><option value="revoked">Отозван</option></select></label><button type="submit">Показать</button></form>
-          <p class="admin-notice">Отзыв обычно поступает на контроллер при синхронизации в течение 5 минут. Без связи ранее активированный доступ может действовать до 24 часов после последней успешной синхронизации. Неиспользованный отозванный QR активировать нельзя.</p>
+          <p class="admin-notice">Отзыв необратим и применяется не мгновенно. Сроки указаны в подтверждении.</p>
           <div class="table-wrap"><table class="stack-table"><thead><tr><th>Дата выдачи</th><th>Квартира</th><th>QR №</th><th>В пакете</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="history"></tbody></table></div>
           <p id="history-empty" class="empty" hidden>Выдач нет.</p>
         </section>

@@ -1,7 +1,6 @@
 :root{color-scheme:light;--ink:#182024;--muted:#5c666b;--line:#d7dfe2;--paper:#fff;--green:#176b43;--red:#aa2424;--amber:#795115}
 .tabs{flex-wrap:wrap}
 #remote-view input[type=checkbox]{width:18px;height:18px;padding:0;vertical-align:middle}#remote-view td{overflow-wrap:anywhere}#remote-view>.actions{margin-top:16px}#remote-view .form-grid>button{align-self:end}
-#remote-view .key-view-editor{display:grid;gap:10px;min-width:200px;margin-top:8px}#remote-view .key-view-editor input[type=number]{width:100px}#remote-view .key-view-editor .checkbox-label{max-width:220px}#remote-view .key-view-summary{display:inline-block;margin-left:8px;max-width:160px;vertical-align:middle;font-size:13px}
 .table-wrap .opening-table{min-width:0;table-layout:fixed}.opening-table th{white-space:normal}.opening-table th:first-child{width:36%}.opening-table th:last-child{width:28%}.opening-table td:first-child{white-space:normal}.opening-table td{overflow-wrap:anywhere}.opening-tabs{margin-bottom:16px}#more-openings{margin-top:16px}
 .diagnostics-summary{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:8px 16px;margin:16px 0}.diagnostics-summary dt{color:var(--muted);font-size:13px}.diagnostics-summary dd{margin:0;overflow-wrap:anywhere}
 .auth-modes{display:inline-flex;gap:2px;border:1px solid var(--line);border-radius:5px;padding:3px;margin-bottom:14px}.auth-modes button{border:0;min-width:105px}.auth-modes .selected{background:var(--green);color:white}.password-form{display:grid;gap:14px;max-width:360px}.password-form button{justify-self:start}.checkbox-label{flex-direction:row;align-items:center;font-size:14px}.checkbox-label input{width:18px;height:18px;padding:0;flex:none}
@@ -33,7 +32,6 @@
 #remote-view .remote-rights :is(th,td):first-child{width:140px}
 #remote-view .remote-rights td:nth-child(2){font-weight:500}
 #remote-view .remote-rights tr:has(td:first-child input:checked){background:#e5f1ea}
-#remote-view .remote-rights .icon-button{width:32px;min-width:32px;min-height:32px;height:32px;padding:5px}
 #remote-view .checkbox-label{display:flex;gap:6px;align-items:center;white-space:nowrap}
 #remote-view input[type=checkbox]{accent-color:var(--green);cursor:pointer}
 #remote-view :disabled{cursor:default}
@@ -56,16 +54,12 @@
   #remote-view .remote-rights tr>:nth-child(2){grid-column:2/4;grid-row:1;text-align:left;font-size:14px}
   #remote-view .remote-rights tr>:last-child{grid-column:4;grid-row:1/3}
   #remote-view .remote-rights tr>:nth-child(n+3):nth-child(-n+5){grid-row:2}
-  #remote-view .remote-rights tr>:last-child:has(form:not([hidden])){grid-column:1/-1;grid-row:3;text-align:left}
-  #remote-view .remote-rights .key-view-editor{min-width:0}
-  #remote-view .remote-rights .key-view-editor .checkbox-label{display:flex;gap:6px;font-size:14px}
   #remote-view .remote-rights thead{position:sticky;top:0;z-index:2;background:#e9edef}
   #remote-view .remote-rights th{position:static;font-size:11px;overflow-wrap:anywhere}
   #remote-view .remote-rights .checkbox-label{white-space:normal;gap:2px;font-size:11px}
   #remote-view .remote-rights tbody tr{border-bottom:1px solid var(--line)}
   #remote-view .remote-rights td:nth-child(2){text-align:left}
   #remote-view .remote-rights input[type=checkbox]{flex:none}
-  #remote-view .remote-rights .key-view-summary{margin:0;overflow-wrap:anywhere;max-width:100%}
   #remote-view .table-wrap{max-height:60dvh;scroll-padding-top:94px}
   #remote-view .remote-paging{gap:6px}
   #remote-view .remote-paging button{padding:6px 9px;font-size:13px}
@@ -89,7 +83,6 @@
 #qr-menu p{margin:8px 0;font-size:14px}
 #qr-menu-image{display:block;margin:12px auto;width:100%;max-height:52vh;object-fit:contain;-webkit-touch-callout:default}
 @media(max-width:360px){
-  #remote-view .remote-rights .checkbox-label{display:grid;justify-items:center;line-height:1.2;text-align:center}
   #remote-view .remote-rights th{padding-inline:1px}
   #remote-view .remote-rights td:first-child{text-align:center}
   #remote-view .remote-filters{grid-template-columns:1fr}
@@ -155,6 +148,102 @@
 .issue-form>.admin-notice{margin:0}
 @media(min-width:641px){
   .issue-form{grid-template-columns:minmax(0,360px) 150px minmax(170px,1fr)}
-  .issue-form #issue{grid-column:3;grid-row:1;justify-self:start}
 }
-@media(max-width:640px){.issue-permissions{flex-direction:column}.issue-permissions label{min-height:38px}}
+@media(max-width:640px){.issue-permissions{flex-direction:column}.issue-permissions label{min-height:44px}}
+#issue-result,.inline-status{display:block;margin:6px 0;color:var(--green);font-size:14px;overflow-wrap:anywhere}
+.inline-status.failed{color:var(--red)}
+#remote-view .inline-status{white-space:normal}
+#remote-view .remote-bulk button:not(:last-child){color:var(--green);background:white;border-color:var(--line)}
+#remote-view .remote-bulk select{flex:1 1 300px;min-width:0}
+#remote-view .remote-bulk .action-summary{flex-basis:100%;font-size:14px;overflow-wrap:anywhere}
+@media(min-width:981px){
+  #remote-view .remote-bulk select{max-width:460px}
+  #remote-view .remote-bulk .action-summary{display:none}
+}
+#remote-view .check-hit,#remote-view .checkbox-label,.issue-permissions label,.password-form .checkbox-label{display:flex;align-items:center;flex-direction:row;min-height:44px;min-width:44px;cursor:pointer;gap:8px}
+#remote-view .remote-rights .check-hit{justify-content:center}
+#remote-view .remote-rights td:first-child .check-hit{justify-content:flex-start;padding-left:0}
+#remote-view .remote-rights td:first-child{padding-left:12px}
+#remote-view .remote-rights th:first-child{width:170px}
+#remote-view .remote-rights th:nth-child(3){width:23%}
+#remote-view .remote-rights .checkbox-label{white-space:normal}
+#remote-view .check-hit input,#remote-view .checkbox-label input{margin:0;flex:none}
+#remote-view .filter-summary{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;font-size:14px;margin-top:10px}
+#remote-view .filter-summary button,.ranking-sort,.journal-toggle{background:transparent;border:0;color:var(--green);font-size:14px;min-height:44px;padding:4px;text-align:left}
+#remote-view .filter-summary button{text-decoration:underline;text-underline-offset:3px}
+#remote-view .remote-options{margin-top:4px}
+#remote-view .remote-options summary{line-height:24px;padding-block:10px}
+#remote-view .remote-options .remote-filters{margin:0}
+#remote-view .time-pair{min-width:0;border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.time-pair legend{grid-column:1/-1;font-weight:600;font-size:14px;margin-bottom:6px;padding:0}
+.time-pair label{flex-direction:row-reverse;align-items:center;white-space:nowrap}
+.time-pair input{min-width:0;flex:1 1 0}
+#remote-view .limit-form{align-items:end;gap:20px 28px}
+#remote-view .limit-form .check-hit,#remote-view .limit-form .inline-status{grid-column:1/-1}
+#remote-view .limit-form>button{justify-self:start}
+.ranking-table,.remote-journal table{font-variant-numeric:tabular-nums}
+#remote-view .ranking-table th{padding:5px 10px}
+#remote-view .ranking-table tbody th{position:static;background:none;font-size:14px;border-bottom:1px solid var(--line);color:var(--ink)}
+#remote-view .ranking-table thead th:nth-child(4){width:25%}
+.ranking-sort{width:100%;justify-content:flex-start;font-size:13px;padding-inline:0;color:inherit}
+.ranking-sort[data-direction=descending]::after{content:"↓"}
+.ranking-sort[data-direction=ascending]::after{content:"↑"}
+.ranking-sort:not([data-direction=none]){color:var(--green);font-weight:700}
+.ranking-limit{padding:4px 8px;min-height:44px;min-width:44px;max-width:100%;color:var(--green);font-size:14px}
+.journal-toggle{font-weight:600;padding-inline:0;justify-content:flex-start}
+.journal-toggle::before{content:"▸"}
+.journal-toggle[aria-expanded=true]::before{content:"▾"}
+.journal-summary,.journal-event-summary{display:block;color:#455159;font-size:13px;font-weight:400}
+.journal-detail-content{padding:6px 12px;background:#e9efec}
+.journal-events{padding-left:22px}
+.journal-events li{padding:6px 0;border-bottom:1px solid var(--line)}
+#remote-view .remote-journal .journal-details td{white-space:normal}
+#remote-view .remote-journal th:nth-child(4){width:35%}
+#key-nav,#more-nav{border:0;margin-top:12px}
+:is(#key-nav,#more-nav) button{border:0;border-radius:5px;padding:8px 12px}
+:is(#key-nav,#more-nav) button:is(.selected,[aria-pressed=true]){background:var(--green);color:white}
+@media(max-width:980px){
+  #admin-view button,#remote-view .remote-tabs>button,.topbar .icon-button{min-height:44px}
+  #admin-view .icon-button,.topbar .icon-button,#remote-view .remote-key-tools button{width:44px;height:44px;min-width:44px}
+  #remote-view .remote-rights :is(thead,tbody) tr{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto}
+  #remote-view .remote-rights tr>:first-child{grid-column:1;grid-row:1}
+  #remote-view .remote-rights tr>:nth-child(2){grid-column:2;grid-row:1}
+  #remote-view .remote-rights tr>:last-child{grid-column:3;grid-row:1;text-align:right}
+  #remote-view .remote-rights tbody tr>td:first-child{grid-column:1;justify-self:start;padding:0 0 0 3px}
+  #remote-view .remote-rights tbody tr>td:nth-child(2){grid-column:1/3;padding-left:50px;pointer-events:none}
+  #remote-view .remote-rights :is(td,th){width:auto!important;padding:2px 3px}
+  #remote-view .remote-rights thead tr>:first-child{grid-column:1/3}
+  #remote-view .remote-rights thead tr>:nth-child(2){display:none}
+  #remote-view .remote-rights th{font-size:12px;line-height:1.35}
+  #remote-view .remote-rights .checkbox-label{flex-direction:row;gap:5px;line-height:1.25;font-size:12px}
+  #remote-view .remote-rights .ranking-limit{font-size:13px;padding-inline:4px}
+  #remote-view .remote-rights .table-wrap{scroll-padding-top:142px}
+  #remote-view .remote-journal th:nth-child(4){width:auto}
+  #remote-view .remote-journal .journal-details td,#remote-view .remote-journal .empty{grid-column:1/-1}
+  #remote-view .remote-journal .journal-entry td:nth-child(4){grid-column:1/3}
+  #remote-view .remote-journal .journal-entry td:nth-child(5){grid-column:3;align-self:start}
+  #remote-view .remote-journal thead th:nth-child(5){grid-column:3}
+  #remote-view .remote-journal tr{grid-template-columns:minmax(0,1fr) 70px 84px}
+  #remote-view .ranking-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+  #remote-view .ranking-table :is(th,td){display:block;width:auto!important;border:0;padding:6px 8px;white-space:normal;position:static}
+  #remote-view .ranking-table thead th{padding:0 6px}
+  #remote-view .ranking-table thead th:first-child{display:none}
+  #remote-view .ranking-table tbody th{border:0;grid-column:1/-1;padding-top:12px;font-size:16px}
+  #remote-view .ranking-table tbody td:not(.empty)::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+  #remote-view .ranking-table .empty{grid-column:1/-1}
+  #remote-view .ranking-table .ranking-sort{line-height:1.3}
+}
+@media(max-width:640px){
+  .main-tabs{justify-content:space-between;gap:0}
+  .main-tabs button{padding-inline:7px}
+  .topbar{gap:8px}
+  .header-actions{flex-shrink:0;max-width:142px}
+  #remote-view .remote-tabs{display:grid;grid-template-columns:1fr 1fr auto;gap:4px}
+  #remote-view .remote-tabs>button{padding:5px 3px;line-height:1.2}
+  #remote-view .remote-refresh{grid-column:3;grid-row:1/3;flex-direction:column;gap:4px}
+  #remote-view .remote-filters .check-hit{grid-column:1/-1}
+  #remote-view .limit-form{gap:14px}
+  #remote-view .remote-bulk select{flex-basis:100%}
+  #remote-view .remote-rights td:first-child .check-hit{padding-left:0}
+  #remote-view .remote-bulk button:not(:last-child){width:auto}
+}

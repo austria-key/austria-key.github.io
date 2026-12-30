@@ -53,6 +53,7 @@ const errorLabels = {
   GATE_CAPACITY: "Нет свободных мест для этого количества QR.",
   INVALID_APARTMENT: "Введите номер квартиры, например 60/2.",
   QUANTITY_1_TO_50: "Допустимо от 1 до 50 QR в одном пакете.",
+  BLUETOOTH_REQUIRED: "Для активации разрешите Bluetooth хотя бы для калитки или шлагбаума.",
   CSRF_REQUIRED: "Сеанс недействителен. Завершите его и войдите снова.",
   SESSION_REVOKED: "Сеанс завершён: доступ отозван. Войдите снова.",
   LAST_OWNER_PASSKEY: "Нельзя отозвать последний действующий Passkey владельца.",
@@ -468,6 +469,9 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     ble_gate.disabled = remote_open.disabled = busy || reserved;
     $("issue-reserved-note").hidden = !reserved;
     $("issue-activation-note").hidden = ble_wicket.checked || ble_gate.checked;
+    if (ble_wicket.checked || ble_gate.checked) {
+      ble_wicket.removeAttribute("aria-invalid"); ble_gate.removeAttribute("aria-invalid");
+    }
   }
   function resetIssueRights() {
     savedBarrierRights = null;
@@ -483,7 +487,12 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     $("tab-accounts").hidden = !authenticated || principal.role !== "owner";
     if ($("tab-controllers")) $("tab-controllers").hidden = !authenticated || principal.role !== "owner";
     if ($("tab-openings")) $("tab-openings").hidden = !authenticated || principal.role !== "owner";
-    if ($("tab-remote")) $("tab-remote").hidden = !client.remoteAllowed;
+    if ($("tab-remote")) $("tab-remote").hidden = !authenticated;
+    if ($("tab-more")) $("tab-more").hidden = !authenticated || principal.role !== "owner";
+    if ($("key-nav")) $("key-nav").hidden = !authenticated || principal.role !== "owner" || ($("keys-view").hidden && !rightsOpen);
+    for (const id of ["tab-keys", "tab-accounts", "tab-controllers", "tab-openings", "tab-remote", "tab-more", "key-history", "key-rights", "passkey-again"]) {
+      if ($(id)) $(id).disabled = busy;
+    }
     if ($("remote-view")) $("remote-view").inert = busy || !client.remoteAllowed;
     for (const id of ["login", "show-register", "extra-passkey", "register", "issue", "logout"]) $(id).disabled = busy || !client.available;
     for (const id of ["auth-passkey", "auth-password", "password-account", "password", "remember-password"]) $(id).disabled = busy;
@@ -504,6 +513,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   }
   function resetPrivate() {
     remoteAdmin?.clear();
+    selectView("keys");
     historySequence++; accountSequence++;
     openingsSequence++; openingsCursor = null; openingIds = new Set(); openingsApartment = ""; openingsObject = "barrier";
     updateOpeningTabs();
@@ -527,6 +537,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     $("register-panel").hidden = true; $("register-form").reset(); $("bootstrap-label").hidden = true;
     $("password").value = "";
     $("issue-form").reset(); $("filter-form").reset(); $("accounts-view").hidden = true; $("keys-view").hidden = false;
+    $("issue-result").textContent = ""; $("issue-result").hidden = true;
     resetIssueRights();
     $("tab-keys").classList.add("selected"); $("tab-keys").setAttribute("aria-current", "page");
     $("tab-accounts").classList.remove("selected"); $("tab-accounts").removeAttribute("aria-current");
@@ -579,10 +590,8 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     const result = await client.request("auth/password-login", { body: { principal_id: account.id, password } });
     if (result.auth_method !== "password" || result.persistent !== true || result.expires_at !== 0 || result.principal?.id !== account.id) throw new ApiError("INVALID_RESPONSE");
     client.install(result, { remember }); resetPrivate(); updateControls(); message("");
-    if (remember) {
-      // Do not await an optional browser prompt before displaying the authenticated panel.
-      void saveBrowserPassword(credentials, passwordCredential, account, password);
-    }
+    // Browser password storage is independent from retaining this session.
+    void saveBrowserPassword(credentials, passwordCredential, account, password);
     await loadHistory();
   }
   async function login() {
@@ -782,7 +791,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
         }
       }
       if (key.status !== "revoked") actions.append(iconButton("revoke", `Отозвать QR ${key.apartment} № ${key.apartment_number}`, async () => {
-        if (busy || !await confirm("Отозвать доступ?", `Квартира ${key.apartment}, QR № ${key.apartment_number}.\nОтзыв нельзя отменить. Контроллер обычно получает его в течение 5 минут; без связи ранее активированный доступ может действовать до 24 часов после последней синхронизации.`, "Отозвать")) return;
+        if (busy || !await confirm("Отозвать доступ?", `Квартира ${key.apartment}, QR № ${key.apartment_number}.\nОтзыв нельзя отменить. Контроллер обычно получает его в течение 5 минут; без связи ранее активированный доступ может действовать до 24 часов после последней успешной синхронизации. Неиспользованный отозванный QR активировать нельзя.`, "Отозвать")) return;
         run(async () => { await client.request("revoke", { body: { key_id: key.key_id, apartment: key.apartment, apartment_number: key.apartment_number } }); if (deliveryKeys.includes(key.key_id)) clearDelivery(); message(`Доступ ${key.apartment}, QR № ${key.apartment_number} отозван.`); await loadHistory(); }, { mutation: true });
       }, true));
       if (!actions.children.length) actions.append(el("span", "—", "muted")); cell.append(actions); row.append(cell); appendLabeledRow("history", row);
@@ -793,14 +802,26 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     const apartment = $("apartment").value.trim(), quantity = Number($("quantity").value);
     if (!/^[0-9]{1,5}(\/[0-9]{1,5})?$/.test(apartment)) throw new ApiError("INVALID_APARTMENT");
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) throw new ApiError("QUANTITY_1_TO_50");
+    const rights = Object.fromEntries(Object.entries(issueRights).map(([name, box]) => [name, box.checked]));
+    if (!rights.ble_wicket && !rights.ble_gate) throw new ApiError("BLUETOOTH_REQUIRED");
     message("Выдача QR…");
     clearDelivery();
-    const rights = Object.fromEntries(Object.entries(issueRights).map(([name, box]) => [name, box.checked]));
     const result = await client.request("issue", { body: { apartment, quantity, ...rights } });
     if (result.quantity !== quantity || typeof result.batch_id !== "string") throw new ApiError("INVALID_RESPONSE");
     resetIssueRights();
+    const names = { ble_wicket: "Bluetooth: калитка", ble_gate: "Bluetooth: шлагбаум", remote_open: "Камеры и открытие шлагбаума через интернет" };
+    const granted = Object.keys(names).filter((name) => rights[name]).map((name) => names[name]);
+    const denied = Object.keys(names).filter((name) => !rights[name]).map((name) => names[name]);
+    const next = apartment === "0/9" ? "Для следующего выпуска 0/9 разрешён только Bluetooth: калитка." : "Для следующего выпуска включены все три права.";
+    const summary = `Выпущен пакет: квартира ${apartment}, QR: ${quantity}. Разрешено: ${granted.join("; ")}.${denied.length ? ` Запрещено: ${denied.join("; ")}.` : ""} ${next}`;
+    $("issue-result").textContent = summary; $("issue-result").hidden = false;
     message("QR выпущены. Подготовка файлов…");
-    await showBatch(result.batch_id, apartment, quantity); await loadHistory();
+    try { await showBatch(result.batch_id, apartment, quantity); }
+    catch (error) {
+      if (error.code !== "SESSION_CHANGED" && client.state.authenticated) $("issue-result").textContent = `${summary} Не удалось подготовить файлы. QR уже выпущены: обновите историю и откройте пакет, не выпускайте его повторно.`;
+      throw error;
+    }
+    await loadHistory();
   }
   async function showBatch(batchId, apartment, expectedQuantity = null) {
     message("Подготовка файлов…");
@@ -1035,17 +1056,41 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     await client.request("api/controllers/firmware", { body: { device_id: item.device_id, gate_id: item.gate_id, sha256: image.sha256, version: image.version } });
     message("Обновление поставлено в очередь. Обновите список, чтобы проверить результат."); await loadControllers();
   }
-  function selectView(name) {
+  let rightsOpen = false;
+  function selectView(name, rights = false) {
     if (name !== "controllers") clearDiagnostics();
     if (name !== "controllers" && $("controller-password")) $("controller-password").value = "";
+    if (name !== "remote") remoteAdmin?.leave();
+    const more = name === "accounts" || name === "controllers";
+    rightsOpen = rights;
+    const locked = name === "remote" && !client.remoteAllowed;
+    if ($("passkey-prompt")) $("passkey-prompt").hidden = !locked;
+    if ($("key-nav")) $("key-nav").hidden = client.state.principal?.role !== "owner" || !(rights || name === "keys");
+    $("key-history")?.setAttribute("aria-pressed", String(!rights));
+    $("key-rights")?.setAttribute("aria-pressed", String(rights));
+    if ($("more-nav")) $("more-nav").hidden = !more;
+    $("tab-more")?.setAttribute("aria-expanded", String(more));
+    $("tab-more")?.classList.toggle("selected", more);
     for (const view of ["keys", "accounts", "controllers", "openings", "remote"]) {
       if (!$("tab-" + view)) continue;
-      $(view + "-view").hidden = view !== name;
-      $("tab-" + view).classList.toggle("selected", view === name);
-      if (view === name) $("tab-" + view).setAttribute("aria-current", "page"); else $("tab-" + view).removeAttribute("aria-current");
+      const selected = view === (rights ? "keys" : name);
+      if ($(view + "-view")) $(view + "-view").hidden = view !== name || locked;
+      $("tab-" + view).classList.toggle("selected", selected);
+      if (selected) $("tab-" + view).setAttribute("aria-current", "page"); else $("tab-" + view).removeAttribute("aria-current");
     }
   }
-  const remoteAdmin = mountRemoteAdmin?.({ doc, client, run, confirm, selectView, el, iconButton, download });
+  const remoteAdmin = mountRemoteAdmin?.({ doc, client, run, confirm, selectView, el, iconButton, download, errorText });
+  $("key-history")?.addEventListener("click", () => selectView("keys"));
+  $("tab-more")?.addEventListener("click", () => {
+    if (client.state.principal?.role !== "owner" || busy) return;
+    $("more-nav").hidden = !$("more-nav").hidden;
+    $("tab-more").setAttribute("aria-expanded", String(!$("more-nav").hidden));
+  });
+  $("passkey-again")?.addEventListener("click", () => run(async () => {
+    const rights = rightsOpen;
+    await login();
+    if (client.remoteAllowed) await remoteAdmin.open(rights && client.remoteManageAllowed ? "keys" : "sessions");
+  }));
   $("login").addEventListener("click", () => run(login));
   $("auth-passkey").addEventListener("click", () => setAuthMode("passkey"));
   $("auth-password").addEventListener("click", () => setAuthMode("password"));
@@ -1058,7 +1103,18 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   resetIssueRights();
   $("apartment").addEventListener("input", updateIssueRights);
   for (const box of Object.values(issueRights)) box.addEventListener("change", updateIssueRights);
-  $("issue-form").addEventListener("submit", (event) => { event.preventDefault(); run(issue, { mutation: true }); });
+  $("issue-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (busy) return;
+    updateIssueRights();
+    if (!issueRights.ble_wicket.checked && !issueRights.ble_gate.checked) {
+      $("issue-activation-note").textContent = errorLabels.BLUETOOTH_REQUIRED;
+      for (const box of [issueRights.ble_wicket, issueRights.ble_gate]) box.setAttribute("aria-invalid", "true");
+      issueRights.ble_wicket.focus();
+      return;
+    }
+    run(issue, { mutation: true });
+  });
   $("filter-form").addEventListener("submit", (event) => { event.preventDefault(); run(loadHistory); });
   $("refresh-history").addEventListener("click", () => run(loadHistory)); $("refresh-accounts").addEventListener("click", () => run(loadAccounts));
   $("retry-session").addEventListener("click", () => run(() => connect()));
