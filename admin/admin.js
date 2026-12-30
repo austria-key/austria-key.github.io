@@ -612,6 +612,9 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   }
   function date(value) { return new Date(value * 1000).toLocaleString("ru-RU", { timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
   function clearDelivery() {
+    if ($("qr-menu")?.open) $("qr-menu").close();
+    $("qr-menu-image")?.removeAttribute("src");
+    if ($("qr-menu-title")) $("qr-menu-title").textContent = "";
     previewUrls.forEach((url) => URL.revokeObjectURL(url)); previewUrls = []; deliveryKeys = [];
     $("batch-result").replaceChildren(); $("batch-result").hidden = true;
   }
@@ -625,29 +628,65 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     doc.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   async function download(path, filename) { await saveFile(await fileFor(path, filename)); }
-  function deliveryAction(operation, success) {
-    if (busy || destroyed || !client.state.authenticated) return;
-    // Invoke clipboard/share immediately in the click gesture, with files already prepared.
-    const generation = client.generation;
-    try { Promise.resolve(operation()).then(() => { if (generation === client.generation && success) message(success); }, (error) => {
-      if (generation === client.generation && error.name !== "AbortError") message("Не удалось передать файл. Скачайте его и прикрепите в мессенджере.", true);
-    }); } catch { message("В этом браузере передача файла недоступна. Скачайте его и прикрепите в мессенджере."); }
-  }
-  function copyImage(file) {
-    deliveryAction(() => {
-      if (!clipboardItem || !delivery?.clipboard?.write) throw new Error("Clipboard unavailable");
-      return delivery.clipboard.write([new clipboardItem({ "image/png": file })]);
-    }, "Изображение скопировано. Его можно вставить в мессенджер.");
-  }
-  function fileButtons(file, label) {
+  function fileButtons(file, label, url, title) {
     const actions = el("div", null, "actions");
+    const status = el("div", null, "message delivery-status");
+    status.hidden = true; status.setAttribute("role", "status");
+    const png = file.type === "image/png";
     const button = (name, text, action) => { const node = el("button", text); node.type = "button"; node.prepend(icon(name)); node.addEventListener("click", action); return node; };
-    actions.append(button("download", `Скачать ${label}`, () => run(() => saveFile(file))));
-    if (file.type === "image/png") actions.append(button("copy", `Копировать ${label}`, () => copyImage(file)));
-    actions.append(button("share", `Поделиться ${label}`, () => shareFile(file)));
-    return actions;
+    let attempt = 0;
+    function begin() {
+      const id = ++attempt, generation = client.generation;
+      status.hidden = true; status.replaceChildren();
+      return (text, error = false, manual = false) => {
+        if (id !== attempt || generation !== client.generation || !actions.isConnected || $("keys-view").hidden) return;
+        status.textContent = text; status.classList.toggle("error", error);
+        if (manual && png) {
+          const open = el("button", "Сохранить вручную", "text-button"); open.type = "button";
+          open.addEventListener("click", () => showImageMenu(url, title));
+          status.append(" ", open);
+        }
+        status.hidden = false; status.scrollIntoView({ block: "nearest" });
+        if (error && png) showImageMenu(url, title, text);
+      };
+    }
+    // A real link keeps the gesture and URL alive for mobile download managers.
+    const link = el("a", `Скачать ${label}`, "file-download");
+    link.href = url; link.download = file.name; link.prepend(icon("download"));
+    link.addEventListener("click", async (event) => {
+      if (busy || destroyed || !client.state.authenticated) { event.preventDefault(); return; }
+      const report = begin();
+      if (saveBlob) {
+        event.preventDefault();
+        try { await saveBlob(file, file.name); }
+        catch { report("Не удалось скачать файл.", true, true); return; }
+      }
+      report("Проверьте «Загрузки» в браузере.", false, true);
+    });
+    actions.append(link);
+    function copy() {
+      if (busy || destroyed || !client.state.authenticated) return;
+      const report = begin();
+      const failed = () => report("Браузер не разрешил скопировать изображение.", true, true);
+      if (!clipboardItem || !delivery?.clipboard?.write) { failed(); return; }
+      try {
+        const result = delivery.clipboard.write([new clipboardItem({ "image/png": file })]);
+        Promise.resolve(result).then(() => report("Изображение скопировано. Вставьте его в сообщение."), failed);
+      } catch { failed(); }
+    }
+    if (png) actions.append(button("copy", `Копировать ${label}`, copy));
+    actions.append(button("share", `Поделиться ${label}`, () => shareFile(file, begin())), status);
+    return { actions, copy };
   }
-  function shareFile(file) {
+  function showImageMenu(url, title, reason = "") {
+    const dialog = $("qr-menu");
+    if (dialog.open || !previewUrls.includes(url)) return;
+    $("qr-menu-title").textContent = title;
+    $("qr-menu-reason").textContent = reason; $("qr-menu-reason").hidden = !reason;
+    $("qr-menu-image").src = url;
+    dialog.showModal();
+  }
+  function shareFile(file, notify) {
     if (busy || destroyed || !client.state.authenticated) return;
     const generation = client.generation;
     const probe = { share: Number(typeof delivery?.share === "function"), can_share: Number(typeof delivery?.canShare === "function"), file_ok: "unknown", active: Number(delivery?.userActivation?.isActive === true), type: file.type === "image/png" ? "png" : "zip" };
@@ -661,23 +700,31 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     }
     function failed(error) {
       if (generation !== client.generation) return;
-      report(error.code ?? error.name);
-      if (error.name === "AbortError") { message("Отправка отменена."); return; }
-      if (error.code === "SHARE_UNAVAILABLE") message("Этот браузер не предоставляет сайту системное меню отправки файлов. Скачайте изображение и отправьте его из Галереи.", true);
-      else if (error.name === "TypeError") message("Браузер не поддерживает отправку этого файла. Скачайте его и отправьте из Галереи или приложения «Файлы».", true);
-      else message("Браузер не открыл меню отправки. Скачайте файл и отправьте его из Галереи или приложения «Файлы».", true);
+      report(error?.code ?? error?.name);
+      if (error?.name === "AbortError") { notify("Отправка отменена."); return; }
+      const reason = error?.code === "SHARE_UNAVAILABLE" ? "В этом браузере нет меню «Поделиться»." : "Браузер не открыл меню отправки.";
+      notify(file.type === "image/png" ? reason : reason + " Скачайте ZIP и прикрепите его к сообщению.", true, true);
     }
-    try { const result = sharePreparedFile(delivery, file); report("started"); Promise.resolve(result).then(() => report("done"), failed); }
+    try {
+      const result = sharePreparedFile(delivery, file);
+      report("started");
+      Promise.resolve(result).then(() => { report("done"); notify("Файл передан в меню отправки."); }, failed);
+    }
     catch (error) { failed(error); }
   }
   function showFiles(keys, png, archive = null) {
     clearDelivery(); deliveryKeys = keys.map((key) => key.key_id);
     const title = keys.length === 1 ? `Квартира ${keys[0].apartment}, QR № ${keys[0].apartment_number}` : `Квартира ${keys[0].apartment}: ${keys.length} QR`;
     const image = el("img"); image.alt = title; const url = URL.createObjectURL(png); previewUrls.push(url); image.src = url;
-    const preview = el("button", null, "qr-preview"); preview.type = "button"; preview.title = "Копировать изображение"; preview.setAttribute("aria-label", "Копировать изображение QR"); preview.append(image); preview.addEventListener("click", () => copyImage(png));
-    $("batch-result").append(el("strong", title), preview, fileButtons(png, keys.length === 1 ? "QR" : "коллаж"));
-    if (archive) $("batch-result").append(fileButtons(archive, "ZIP"));
+    const controls = fileButtons(png, keys.length === 1 ? "QR" : "коллаж", url, title);
+    const preview = el("button", null, "qr-preview"); preview.type = "button"; preview.title = "Копировать изображение"; preview.setAttribute("aria-label", "Копировать изображение QR"); preview.append(image); preview.addEventListener("click", controls.copy);
+    $("batch-result").append(el("strong", title), preview, controls.actions);
+    if (archive) {
+      const archiveUrl = URL.createObjectURL(archive); previewUrls.push(archiveUrl);
+      $("batch-result").append(fileButtons(archive, "ZIP", archiveUrl, title).actions);
+    }
     $("batch-result").hidden = false; updateControls();
+    $("batch-result").scrollIntoView({ block: "start" });
   }
   async function showKey(key) {
     const generation = client.generation;

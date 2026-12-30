@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://a.tlgrm.cx; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Австрия Ключ: администратор</title>
-  <link rel="stylesheet" href="admin.css?v=20261230-mobile2">
-  <script type="module" src="entry.js?v=20261230-mobile2"></script>
+  <link rel="stylesheet" href="admin.css?v=20261230-qr3">
+  <script type="module" src="entry.js?v=20261230-qr3"></script>
 </head>
 <body>
   <header class="topbar">
@@ -126,6 +126,13 @@
     </div>
   </main>
   <footer>ТСН «Астрия» · <a href="mailto:info@kk-austria.info" target="_blank" rel="noopener noreferrer">info@kk-austria.info</a></footer>
+  <dialog id="qr-menu" aria-labelledby="qr-menu-title" aria-describedby="qr-menu-reason qr-menu-help">
+    <h2 id="qr-menu-title"></h2>
+    <p id="qr-menu-reason"></p>
+    <p id="qr-menu-help">Нажмите и удерживайте изображение. В меню выберите копирование, сохранение или отправку. На компьютере нажмите правой кнопкой мыши.</p>
+    <img id="qr-menu-image" alt="QR для сохранения">
+    <form method="dialog" class="actions"><button autofocus>Закрыть</button></form>
+  </dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title"><form method="dialog"><h2 id="confirm-title"></h2><p id="confirm-text"></p><div class="actions"><button value="cancel" autofocus>Отмена</button><button id="confirm-submit" value="confirm" class="danger">Подтвердить</button></div></form></dialog>
   <noscript>Для работы панели включите JavaScript в браузере.</noscript>
 </body>

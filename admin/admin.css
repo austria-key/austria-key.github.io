@@ -80,6 +80,14 @@
   #remote-view .remote-filters label:has([name=action]),#remote-view .remote-filters button{grid-column:1/-1}
   #remote-view .remote-filters input[type=datetime-local]{padding-inline:6px}
 }
+#batch-result .file-download{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:1px solid #bac5ca;border-radius:5px;background:white;color:var(--ink);text-decoration:none}
+#batch-result .file-download:hover{background:#eaf0f2}
+#batch-result .file-download svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#batch-result .delivery-status{flex-basis:100%;max-width:100%;scroll-margin-block:12px}
+#batch-result .delivery-status .text-button{padding:0;text-decoration:underline}
+#qr-menu{padding:16px;max-width:460px}
+#qr-menu p{margin:8px 0;font-size:14px}
+#qr-menu-image{display:block;margin:12px auto;width:100%;max-height:52vh;object-fit:contain;-webkit-touch-callout:default}
 @media(max-width:360px){
   #remote-view .remote-rights .checkbox-label{display:grid;justify-items:center;line-height:1.2;text-align:center}
   #remote-view .remote-rights th{padding-inline:1px}
