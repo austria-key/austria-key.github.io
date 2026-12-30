@@ -147,3 +147,14 @@
   #remote-view .remote-paging{justify-content:space-between}
   #remote-view .remote-paging button{padding-inline:5px}
 }
+.issue-permissions{display:flex;flex-wrap:wrap;gap:4px 24px;min-width:0}
+#issue-rights-title{width:100%;color:#39484f;font-size:13px}
+.issue-permissions label{min-height:32px;gap:8px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+.issue-permissions input{margin:0;accent-color:var(--green)}
+.issue-permissions label:has(input:disabled){color:var(--muted);cursor:default}
+.issue-form>.admin-notice{margin:0}
+@media(min-width:641px){
+  .issue-form{grid-template-columns:minmax(0,360px) 150px minmax(170px,1fr)}
+  .issue-form #issue{grid-column:3;grid-row:1;justify-self:start}
+}
+@media(max-width:640px){.issue-permissions{flex-direction:column}.issue-permissions label{min-height:38px}}

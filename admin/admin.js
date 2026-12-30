@@ -426,6 +426,8 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   let controllerSequence = 0, controllers = [], firmwareImages = [];
   let openingsSequence = 0, openingsCursor = null, openingIds = new Set(), openingsApartment = "", openingsObject = "barrier";
   let diagnosticsSequence = 0, diagnosticsDevice = null;
+  const issueRights = { ble_wicket: $("issue-ble-wicket"), ble_gate: $("issue-ble-gate"), remote_open: $("issue-remote-open") };
+  let savedBarrierRights = null;
   const client = new SessionClient({ apiBase, fetchImpl, timer, now, storage, persistentStorage, onExpired: (error) => { resetPrivate(); message(errorText(error), true); connect(false); } });
   const el = (tag, value, className) => { const node = doc.createElement(tag); if (value != null) node.textContent = value; if (className) node.className = className; return node; };
   function appendLabeledRow(id, row) {
@@ -452,8 +454,29 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     return errorLabels[error?.code] ?? (error?.status === 429 ? "Слишком много запросов. Повторите позже." : "Не удалось выполнить действие. Обновите список или повторите вход.");
   }
   function message(text, error = false) { $("message").textContent = text; $("message").classList.toggle("error", error); $("message").hidden = !text; }
+  function updateIssueRights() {
+    const reserved = $("apartment").value.trim() === "0/9";
+    const { ble_wicket, ble_gate, remote_open } = issueRights;
+    if (reserved) {
+      savedBarrierRights ??= [ble_gate.checked, remote_open.checked];
+      ble_gate.checked = remote_open.checked = false;
+    } else if (savedBarrierRights) {
+      [ble_gate.checked, remote_open.checked] = savedBarrierRights;
+      savedBarrierRights = null;
+    }
+    ble_wicket.disabled = busy;
+    ble_gate.disabled = remote_open.disabled = busy || reserved;
+    $("issue-reserved-note").hidden = !reserved;
+    $("issue-activation-note").hidden = ble_wicket.checked || ble_gate.checked;
+  }
+  function resetIssueRights() {
+    savedBarrierRights = null;
+    for (const box of Object.values(issueRights)) box.checked = true;
+    updateIssueRights();
+  }
   function updateControls() {
     const { authenticated, principal } = client.state;
+    updateIssueRights();
     $("auth-view").hidden = authenticated; $("admin-view").hidden = !authenticated;
     $("logout").hidden = !authenticated; $("extra-passkey").hidden = !authenticated; $("identity").hidden = !authenticated;
     $("identity").textContent = authenticated ? `${principal.name} · ${principal.role === "owner" ? "Владелец" : "Администратор"}` : "";
@@ -504,6 +527,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     $("register-panel").hidden = true; $("register-form").reset(); $("bootstrap-label").hidden = true;
     $("password").value = "";
     $("issue-form").reset(); $("filter-form").reset(); $("accounts-view").hidden = true; $("keys-view").hidden = false;
+    resetIssueRights();
     $("tab-keys").classList.add("selected"); $("tab-keys").setAttribute("aria-current", "page");
     $("tab-accounts").classList.remove("selected"); $("tab-accounts").removeAttribute("aria-current");
     if ($("confirm-dialog").open) $("confirm-dialog").close("cancel"); updateControls();
@@ -771,8 +795,10 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) throw new ApiError("QUANTITY_1_TO_50");
     message("Выдача QR…");
     clearDelivery();
-    const result = await client.request("issue", { body: { apartment, quantity } });
+    const rights = Object.fromEntries(Object.entries(issueRights).map(([name, box]) => [name, box.checked]));
+    const result = await client.request("issue", { body: { apartment, quantity, ...rights } });
     if (result.quantity !== quantity || typeof result.batch_id !== "string") throw new ApiError("INVALID_RESPONSE");
+    resetIssueRights();
     message("QR выпущены. Подготовка файлов…");
     await showBatch(result.batch_id, apartment, quantity); await loadHistory();
   }
@@ -1029,6 +1055,9 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   $("close-register").addEventListener("click", () => { $("register-panel").hidden = true; $("bootstrap").value = ""; });
   $("show-bootstrap").addEventListener("click", () => { $("bootstrap-label").hidden = !$("bootstrap-label").hidden; $("bootstrap").value = ""; });
   $("register-form").addEventListener("submit", (event) => { event.preventDefault(); run(register); });
+  resetIssueRights();
+  $("apartment").addEventListener("input", updateIssueRights);
+  for (const box of Object.values(issueRights)) box.addEventListener("change", updateIssueRights);
   $("issue-form").addEventListener("submit", (event) => { event.preventDefault(); run(issue, { mutation: true }); });
   $("filter-form").addEventListener("submit", (event) => { event.preventDefault(); run(loadHistory); });
   $("refresh-history").addEventListener("click", () => run(loadHistory)); $("refresh-accounts").addEventListener("click", () => run(loadAccounts));

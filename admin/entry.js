@@ -1,4 +1,4 @@
-import { createAdminApp } from "./admin.js?v=20261230-qr3";
+import { createAdminApp } from "./admin.js?v=20261230-qr4";
 import { mountRemoteAdmin } from "./remote-admin.js?v=20261230-admin1";
 
 if (window.self !== window.top) {

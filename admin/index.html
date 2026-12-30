@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://a.tlgrm.cx; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Австрия Ключ: администратор</title>
-  <link rel="stylesheet" href="admin.css?v=20261230-qr3">
-  <script type="module" src="entry.js?v=20261230-qr3"></script>
+  <link rel="stylesheet" href="admin.css?v=20261230-qr4">
+  <script type="module" src="entry.js?v=20261230-qr4"></script>
 </head>
 <body>
   <header class="topbar">
@@ -55,6 +55,14 @@
           <form id="issue-form" class="issue-form">
             <label>Квартира или домовладение<input id="apartment" name="apartment" inputmode="text" placeholder="60/2" pattern="[0-9]{1,5}(/[0-9]{1,5})?" maxlength="11" autocomplete="off" required></label>
             <label class="quantity">Количество QR<input id="quantity" name="quantity" type="number" min="1" max="50" value="1" step="1" required></label>
+            <div class="issue-permissions full" role="group" aria-labelledby="issue-rights-title" aria-describedby="issue-reserved-note issue-activation-note">
+              <span id="issue-rights-title">Права для всех QR в этом выпуске</span>
+              <label class="checkbox-label"><input id="issue-ble-wicket" name="ble_wicket" type="checkbox" checked>Bluetooth: калитка</label>
+              <label class="checkbox-label"><input id="issue-ble-gate" name="ble_gate" type="checkbox" checked>Bluetooth: шлагбаум</label>
+              <label class="checkbox-label"><input id="issue-remote-open" name="remote_open" type="checkbox" checked>Шлагбаум удалённо</label>
+            </div>
+            <p class="admin-notice full" id="issue-reserved-note" hidden>Номер 0/9 предназначен для проверки Google Play. Шлагбаум и камеры недоступны.</p>
+            <p class="admin-notice full" id="issue-activation-note" hidden>Чтобы активировать новый ключ, нужно разрешить Bluetooth хотя бы для калитки или шлагбаума.</p>
             <button id="issue" class="primary" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Выпустить QR</button>
           </form>
           <div id="batch-result" class="batch-result" hidden></div>
