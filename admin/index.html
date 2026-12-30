@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://a.tlgrm.cx; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Австрия Ключ: администратор</title>
-  <link rel="stylesheet" href="admin.css?v=20261230-admin1">
-  <script type="module" src="entry.js?v=20261230-ota1"></script>
+  <link rel="stylesheet" href="admin.css?v=20261230-mobile2">
+  <script type="module" src="entry.js?v=20261230-mobile2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -63,7 +63,7 @@
           <div class="section-heading"><h2>История выдач</h2><button id="refresh-history" class="icon-button" title="Обновить историю" aria-label="Обновить историю"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button></div>
           <form id="filter-form" class="filters"><label>Квартира<input id="filter-apartment" placeholder="Все квартиры" maxlength="11" autocomplete="off"></label><label>Статус<select id="filter-status"><option value="">Все статусы</option><option value="pending">Не использован</option><option value="active">Активирован</option><option value="revoked">Отозван</option></select></label><button type="submit">Показать</button></form>
           <p class="admin-notice">Отзыв обычно поступает на контроллер при синхронизации в течение 5 минут. Без связи ранее активированный доступ может действовать до 24 часов после последней успешной синхронизации. Неиспользованный отозванный QR активировать нельзя.</p>
-          <div class="table-wrap"><table><thead><tr><th>Дата выдачи</th><th>Квартира</th><th>QR №</th><th>В пакете</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="history"></tbody></table></div>
+          <div class="table-wrap"><table class="stack-table"><thead><tr><th>Дата выдачи</th><th>Квартира</th><th>QR №</th><th>В пакете</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="history"></tbody></table></div>
           <p id="history-empty" class="empty" hidden>Выдач нет.</p>
         </section>
       </div>
@@ -71,7 +71,7 @@
         <section>
           <div class="section-heading"><h2>Запросы на регистрацию</h2><button id="refresh-accounts" class="icon-button" title="Обновить администраторов" aria-label="Обновить администраторов"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button></div>
           <p class="muted">Сверьте номер запроса и отпечаток с человеком по независимому каналу. Одного указанного имени недостаточно.</p>
-          <div class="table-wrap"><table class="requests-table"><thead><tr><th>Запрос</th><th>Имя и устройство</th><th>Отпечаток</th><th>Назначить</th><th>Действия</th></tr></thead><tbody id="requests"></tbody></table></div>
+          <div class="table-wrap"><table class="requests-table stack-table"><thead><tr><th>Запрос</th><th>Имя и устройство</th><th>Отпечаток</th><th>Назначить</th><th>Действия</th></tr></thead><tbody id="requests"></tbody></table></div>
           <p id="requests-empty" class="empty" hidden>Ожидающих запросов нет.</p>
         </section>
         <section><h2>Администраторы и Passkey</h2><div id="principals" class="principal-list"></div><p id="principals-empty" class="empty" hidden>Администраторов нет.</p></section>
@@ -90,18 +90,18 @@
       <div id="controllers-view" hidden>
         <section>
           <div class="section-heading"><h2>Контроллеры</h2><button id="refresh-controllers" class="icon-button" title="Обновить контроллеры" aria-label="Обновить контроллеры"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button></div>
-          <div class="table-wrap"><table><thead><tr><th>Контроллер</th><th>Объект</th><th>Модель</th><th>Прошивка</th><th>Последняя связь</th><th>Обновление</th><th>Диагностика</th><th>Перезапуск</th></tr></thead><tbody id="controllers"></tbody></table></div>
+          <div class="table-wrap"><table class="stack-table"><thead><tr><th>Контроллер</th><th>Объект</th><th>Модель</th><th>Прошивка</th><th>Последняя связь</th><th>Обновление</th><th>Диагностика</th><th>Перезапуск</th></tr></thead><tbody id="controllers"></tbody></table></div>
           <p id="controllers-empty" class="empty" hidden>Контроллеров с поддержкой удалённого управления пока нет.</p>
         </section>
         <section id="controller-diagnostics" hidden>
           <div class="section-heading"><h2 id="controller-diagnostics-title">Диагностика</h2><button id="refresh-diagnostics" class="icon-button" title="Обновить диагностику" aria-label="Обновить диагностику"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button></div>
           <p id="controller-diagnostics-status" role="status"></p>
           <dl id="controller-diagnostics-summary" class="diagnostics-summary"></dl>
-          <div class="table-wrap"><table><thead><tr><th>Время события (МСК)</th><th>Получено сервером (МСК)</th><th>Запуск</th><th>После запуска</th><th>Этап</th><th>Результат</th><th>Квартира</th><th>HTTP</th><th>TLS</th><th>Причина Wi-Fi</th></tr></thead><tbody id="controller-diagnostics-events"></tbody></table></div>
+          <div class="table-wrap"><table class="stack-table"><thead><tr><th>Время события (МСК)</th><th>Получено сервером (МСК)</th><th>Запуск</th><th>После запуска</th><th>Этап</th><th>Результат</th><th>Квартира</th><th>HTTP</th><th>TLS</th><th>Причина Wi-Fi</th></tr></thead><tbody id="controller-diagnostics-events"></tbody></table></div>
           <p id="controller-diagnostics-empty" class="empty" hidden>Событий пока нет.</p>
           <div id="controller-crashes" hidden>
             <h3>Аварийные перезапуски</h3>
-            <div class="table-wrap"><table><thead><tr><th>Получено сервером</th><th>Прошивка</th><th>Причина</th><th>Ядро</th><th>Адрес сбоя</th><th>Трассировка</th></tr></thead><tbody id="controller-diagnostics-crashes"></tbody></table></div>
+            <div class="table-wrap"><table class="stack-table"><thead><tr><th>Получено сервером</th><th>Прошивка</th><th>Причина</th><th>Ядро</th><th>Адрес сбоя</th><th>Трассировка</th></tr></thead><tbody id="controller-diagnostics-crashes"></tbody></table></div>
           </div>
         </section>
         <section>

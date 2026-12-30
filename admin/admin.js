@@ -428,6 +428,12 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   let diagnosticsSequence = 0, diagnosticsDevice = null;
   const client = new SessionClient({ apiBase, fetchImpl, timer, now, storage, persistentStorage, onExpired: (error) => { resetPrivate(); message(errorText(error), true); connect(false); } });
   const el = (tag, value, className) => { const node = doc.createElement(tag); if (value != null) node.textContent = value; if (className) node.className = className; return node; };
+  function appendLabeledRow(id, row) {
+    const body = $(id);
+    const headers = body.parentNode?.tHead?.rows[0].cells;
+    if (headers) Array.from(row.cells).forEach((cell, index) => { cell.dataset.label = headers[index].textContent; });
+    body.append(row);
+  }
   function icon(name) {
     const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
     for (const value of icons[name]) { const path = doc.createElementNS(svg.namespaceURI, "path"); path.setAttribute("d", value); svg.append(path); }
@@ -708,7 +714,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
         if (busy || !await confirm("Отозвать доступ?", `Квартира ${key.apartment}, QR № ${key.apartment_number}.\nОтзыв нельзя отменить. Контроллер обычно получает его в течение 5 минут; без связи ранее активированный доступ может действовать до 24 часов после последней синхронизации.`, "Отозвать")) return;
         run(async () => { await client.request("revoke", { body: { key_id: key.key_id, apartment: key.apartment, apartment_number: key.apartment_number } }); if (deliveryKeys.includes(key.key_id)) clearDelivery(); message(`Доступ ${key.apartment}, QR № ${key.apartment_number} отозван.`); await loadHistory(); }, { mutation: true });
       }, true));
-      if (!actions.children.length) actions.append(el("span", "—", "muted")); cell.append(actions); row.append(cell); $("history").append(row);
+      if (!actions.children.length) actions.append(el("span", "—", "muted")); cell.append(actions); row.append(cell); appendLabeledRow("history", row);
     }
     updateControls();
   }
@@ -763,7 +769,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
         if (!await confirm(action === "approve" ? "Одобрить Passkey?" : "Отклонить запрос?", prompt, action === "approve" ? "Одобрить" : "Отклонить", action !== "approve")) return;
         run(async () => { const body = { number: request.number, fingerprint: key.fingerprint }; if (action === "approve" && principal) body.principal_id = principal; await client.request(`accounts/${action}`, { body }); message(`Запрос № ${request.number} ${action === "approve" ? "одобрен" : "отклонён"}.`); await loadAccounts(); }, { mutation: true });
       }, action === "reject"));
-      cell.append(actions); row.append(cell); $("requests").append(row);
+      cell.append(actions); row.append(cell); appendLabeledRow("requests", row);
     }
     for (const principal of result.principals) {
       const block = el("div", null, `principal${principal.disabled_at != null ? " disabled" : ""}`), heading = el("div", null, "principal-heading");
@@ -841,7 +847,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
       const row = el("tr");
       const result = `${diagnosticCodes[event.code]}${event.ble_reason === undefined ? "" : ` · код Bluetooth ${event.ble_reason}`}`;
       for (const value of [event.occurred_at === undefined ? "Неизвестно" : diagnosticTime(event.occurred_at), diagnosticTime(event.received_at), `${event.boot_id} · № ${event.seq}`, uptime(event.uptime_ms), diagnosticStages[event.stage], result, event.apartment ?? "—", event.http_status || "—", event.tls_error || "—", event.wifi_reason || "—"]) row.append(el("td", value));
-      $("controller-diagnostics-events").append(row);
+      appendLabeledRow("controller-diagnostics-events", row);
     }
     $("controller-diagnostics-empty").hidden = data.events.length !== 0;
     const hex = (value) => `0x${value.toString(16).padStart(8, "0")}`;
@@ -850,7 +856,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
       const trace = crash.backtrace.map(hex).join(" · ") || "Нет данных";
       const flags = [crash.backtrace_corrupt ? "Повреждена" : "", crash.backtrace_continues ? "Неполная" : ""].filter(Boolean).join(" · ");
       for (const value of [date(crash.received_at), crash.firmware, crashReasons[crash.reason], String(crash.core), hex(crash.pc), `${trace}${flags ? ` (${flags})` : ""}`]) row.append(el("td", value));
-      $("controller-diagnostics-crashes").append(row);
+      appendLabeledRow("controller-diagnostics-crashes", row);
     }
     $("controller-crashes").hidden = data.crashes.length === 0;
   }
@@ -885,7 +891,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
       for (const value of [`${controllerRole(item)} · ${item.device_id}`, item.gate_id, item.target || "Не определена", item.version || "—", item.last_seen ? date(item.last_seen) : "Нет связи", statuses[item.management_status] || "Нет задания"]) row.append(el("td", value));
       const diagnostics = el("td"); diagnostics.append(iconButton("view", `Диагностика контроллера ${item.device_id}`, () => run(() => loadDiagnostics(item.device_id)))); row.append(diagnostics);
       const restart = el("td"); restart.append(iconButton("reboot", "Перезагрузить контроллер", () => run(() => rebootController(item.device_id), { mutation: true }))); row.append(restart);
-      $("controllers").append(row);
+      appendLabeledRow("controllers", row);
     }
     for (const id of ["wifi-controller", "firmware-controller"]) {
       const previous = $(id).value; $(id).replaceChildren();

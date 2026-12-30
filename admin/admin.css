@@ -42,19 +42,23 @@
 #remote-view .remote-filters :is(input,select,label){min-width:0;max-width:100%}
 #remote-view .remote-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:0 32px;font-variant-numeric:tabular-nums}
 #remote-view .remote-stats p{padding:10px 0;margin:0;border-top:1px solid var(--line)}
-@media(max-width:800px){
+@media(max-width:980px){
   #remote-view .remote-tabs>button{padding:6px 9px;font-size:14px}
   #remote-view .remote-key-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
   #remote-view .remote-key-tools input[type=search]{grid-column:1/3;max-width:100%}
   #remote-view .remote-key-tools select{grid-column:1/-1;max-width:100%}
   #remote-view .remote-bulk select,#remote-view .remote-bulk button{max-width:100%;width:100%}
-  #remote-view .remote-rights table{min-width:0}
+  #remote-view .table-wrap :is(table,thead,tbody){display:block;width:100%;min-width:0}
+  #remote-view .table-wrap tr{min-width:0;width:100%}
   #remote-view .remote-rights thead tr,#remote-view .remote-rights tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 68px;align-items:center}
   #remote-view .remote-rights :is(th,td){padding:6px 3px;text-align:center;font-size:12px;white-space:normal;border:0}
   #remote-view .remote-rights tr>:first-child{grid-column:1;grid-row:1;text-align:left;width:auto!important}
   #remote-view .remote-rights tr>:nth-child(2){grid-column:2/4;grid-row:1;text-align:left;font-size:14px}
   #remote-view .remote-rights tr>:last-child{grid-column:4;grid-row:1/3}
-  #remote-view .remote-rights tr>:last-child:has(form:not([hidden])){grid-column:1/-1;grid-row:3}
+  #remote-view .remote-rights tr>:nth-child(n+3):nth-child(-n+5){grid-row:2}
+  #remote-view .remote-rights tr>:last-child:has(form:not([hidden])){grid-column:1/-1;grid-row:3;text-align:left}
+  #remote-view .remote-rights .key-view-editor{min-width:0}
+  #remote-view .remote-rights .key-view-editor .checkbox-label{display:flex;gap:6px;font-size:14px}
   #remote-view .remote-rights thead{position:sticky;top:0;z-index:2;background:#e9edef}
   #remote-view .remote-rights th{position:static;font-size:11px;overflow-wrap:anywhere}
   #remote-view .remote-rights .checkbox-label{white-space:normal;gap:2px;font-size:11px}
@@ -65,7 +69,6 @@
   #remote-view .table-wrap{max-height:60dvh;scroll-padding-top:94px}
   #remote-view .remote-paging{gap:6px}
   #remote-view .remote-paging button{padding:6px 9px;font-size:13px}
-  #remote-view :is(.remote-journal,.remote-sessions) table{min-width:0}
   #remote-view :is(.remote-journal,.remote-sessions) tr{display:grid;grid-template-columns:minmax(0,1fr) 78px 70px;align-items:center;border-bottom:1px solid var(--line)}
   #remote-view :is(.remote-journal,.remote-sessions) :is(th,td){position:static;font-size:12px;white-space:normal;border:0;padding:5px}
   #remote-view :is(.remote-journal,.remote-sessions) thead{position:sticky;top:0;z-index:2;background:#e9edef}
@@ -75,13 +78,64 @@
   #remote-view .remote-sessions tr>:last-child{grid-row:1/3;grid-column:3}
   #remote-view .remote-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
   #remote-view .remote-filters label:has([name=action]),#remote-view .remote-filters button{grid-column:1/-1}
-  #remote-view .remote-filters input[type=datetime-local]{font-size:12px;padding:4px}
+  #remote-view .remote-filters input[type=datetime-local]{padding-inline:6px}
 }
 @media(max-width:360px){
   #remote-view .remote-rights .checkbox-label{display:grid;justify-items:center;line-height:1.2;text-align:center}
   #remote-view .remote-rights th{padding-inline:1px}
   #remote-view .remote-rights td:first-child{text-align:center}
+  #remote-view .remote-filters{grid-template-columns:1fr}
+}
+/* Keep the mobile viewport at its current scale when an iPhone focuses a field. */
+@media(max-width:1100px),(pointer:coarse){
+  input:not([type=checkbox]),select{font-size:16px;max-width:100%}
+}
+.passkey-row,.principal-heading,.diagnostics-summary,.form-grid,.help-main{overflow-wrap:anywhere}
+.table-wrap th{white-space:normal;overflow-wrap:anywhere}
+.table-wrap td{overflow-wrap:anywhere}
+@media(max-width:1100px){
+  .table-wrap .stack-table,.stack-table tbody{display:block;min-width:0;width:100%}
+  .stack-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .stack-table th{white-space:nowrap;padding:0}
+  .stack-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:12px 0}
+  .stack-table tr+tr{border-top:1px solid var(--line)}
+  .table-wrap .stack-table td{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:auto;min-width:0;padding:0;white-space:normal;border:0}
+  .stack-table td::before{content:attr(data-label);font:600 12px/1.35 system-ui,sans-serif;color:#455159}
+  .stack-table .actions{flex-wrap:wrap;max-width:100%;gap:6px}
+  .stack-table select{min-width:0;max-width:100%}
+  .stack-table td>*{max-width:100%}
+  .stack-table .badge{white-space:normal}
+  #requests td:nth-child(n+3),#controller-diagnostics-crashes td:last-child{grid-column:1/-1}
+  #history tr{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}
+  #history td:nth-child(4){grid-column:3;grid-row:2}
+  #history td:nth-child(5){grid-column:1/3;grid-row:2}
+  #history td:last-child{grid-column:1/-1}
+}
+@media(min-width:641px) and (max-width:1100px){
+  .stack-table tr{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #requests td:nth-child(n+3),#controller-diagnostics-crashes td:last-child{grid-column:span 2}
+  #history tr{grid-template-columns:1.5fr 1fr 1fr 1fr}
+  #history tr td:nth-child(n+4){grid-column:auto;grid-row:auto}
+  #history tr td:nth-child(n+5){grid-column:span 2}
+}
+@media(max-width:640px){
+  .form-grid,.password-form{grid-template-columns:minmax(0,1fr)}
+  .section-heading{flex-wrap:wrap}
+  #openings-filter-form label{width:100%}
+  .opening-table :is(th,td){padding:8px 3px;font-size:12px}
+  .opening-table th:first-child{width:32%}
+  .opening-table th:nth-child(2){width:25%}
+  .opening-table th:last-child{width:29%}
+  .diagnostics-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+  .help-main :is(ol,ul){padding-inline-start:22px}
+}
+@media(max-width:480px){
+  #remote-view .remote-filters label:has(input[type=datetime-local]){grid-column:1/-1}
   #remote-view .remote-tabs>button{padding-inline:6px}
   #remote-view .remote-tabs{gap:2px}
-  #remote-view .remote-filters{grid-template-columns:1fr}
+  #remote-view .remote-key-tools{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  #remote-view .remote-key-tools input:not([type=search]){justify-self:end;max-width:100%}
+  #remote-view .remote-key-tools button{max-width:100%}
+  #remote-view .remote-paging{justify-content:space-between}
+  #remote-view .remote-paging button{padding-inline:5px}
 }
