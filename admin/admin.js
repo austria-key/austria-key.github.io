@@ -80,16 +80,20 @@ export function diagnosticTime(value) {
   return new Date(value * 1000).toLocaleString("ru-RU", { timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-export function openingJournal(value) {
+export function openingJournal(value, object = null) {
   const positive = (number, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(number) && number > 0 && number <= max;
-  if (!value || !Array.isArray(value.entries) || value.entries.length > 100 || (value.next_before_id !== null && !positive(value.next_before_id))) throw new ApiError("INVALID_RESPONSE");
-  let previous = Infinity;
+  const validId = (number) => object === null ? positive(number) : Number.isSafeInteger(number) && number !== 0;
+  if (!value || !Array.isArray(value.entries) || value.entries.length > 100 || (value.next_before_id !== null && !validId(value.next_before_id))) throw new ApiError("INVALID_RESPONSE");
+  let previous = Infinity; const ids = new Set();
   const entries = value.entries.map((item) => {
-    if (!item || !positive(item.id) || item.id >= previous || (item.occurred_at !== null && !positive(item.occurred_at, 4102444800)) ||
+    if (!item || !validId(item.id) || ids.has(item.id) || (object === null && item.id >= previous) || (item.occurred_at !== null && !positive(item.occurred_at, 4102444800)) ||
         (item.apartment !== null && (typeof item.apartment !== "string" || !/^[0-9]{1,5}(?:\/[0-9]{1,5})?$/.test(item.apartment))) ||
         (item.qr_number !== null && !positive(item.qr_number))) throw new ApiError("INVALID_RESPONSE");
-    previous = item.id;
-    return { id: item.id, occurred_at: item.occurred_at, apartment: item.apartment, qr_number: item.qr_number };
+    previous = item.id; ids.add(item.id);
+    if (item.object !== undefined && !["barrier", "wicket"].includes(item.object)) throw new ApiError("INVALID_RESPONSE");
+    if (item.method !== undefined && item.method !== null && !["ble", "remote", "unknown"].includes(item.method)) throw new ApiError("INVALID_RESPONSE");
+    return { id: item.id, occurred_at: item.occurred_at, apartment: item.apartment, qr_number: item.qr_number,
+      ...(item.object === undefined ? {} : { object: item.object }), ...(item.method === undefined ? {} : { method: item.method }) };
   });
   if (value.next_before_id !== null && (!entries.length || value.next_before_id !== entries[entries.length - 1].id)) throw new ApiError("INVALID_RESPONSE");
   return { entries, next_before_id: value.next_before_id };
@@ -403,7 +407,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   let busy = false, historySequence = 0, accountSequence = 0, destroyed = false, authMode = "passkey", passwordAccounts = [];
   let deliveryKeys = [], previewUrls = [];
   let controllerSequence = 0, controllers = [], firmwareImages = [];
-  let openingsSequence = 0, openingsCursor = null, openingIds = new Set(), openingsApartment = "";
+  let openingsSequence = 0, openingsCursor = null, openingIds = new Set(), openingsApartment = "", openingsObject = "barrier";
   let diagnosticsSequence = 0, diagnosticsDevice = null;
   const client = new SessionClient({ apiBase, fetchImpl, timer, now, storage, persistentStorage, onExpired: (error) => { resetPrivate(); message(errorText(error), true); connect(false); } });
   const el = (tag, value, className) => { const node = doc.createElement(tag); if (value != null) node.textContent = value; if (className) node.className = className; return node; };
@@ -443,11 +447,13 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     if ($("controller-wifi-submit")) $("controller-wifi-submit").disabled ||= !controllers.length;
     if ($("controller-firmware-submit")) $("controller-firmware-submit").disabled ||= !$("controller-firmware").value;
     for (const id of ["refresh-openings", "more-openings", "filter-openings", "openings-apartment"]) if ($(id)) $(id).disabled = busy || !authenticated || principal?.role !== "owner";
+    for (const object of ["barrier", "wicket"]) if ($(`openings-${object}`)) $(`openings-${object}`).disabled = !authenticated || principal?.role !== "owner";
   }
   function resetPrivate() {
     remoteAdmin?.clear();
     historySequence++; accountSequence++;
-    openingsSequence++; openingsCursor = null; openingIds = new Set(); openingsApartment = "";
+    openingsSequence++; openingsCursor = null; openingIds = new Set(); openingsApartment = ""; openingsObject = "barrier";
+    updateOpeningTabs();
     if ($("openings-view")) {
       $("openings-view").hidden = true; $("openings").replaceChildren(); $("more-openings").hidden = true; $("openings-empty").hidden = true;
       $("openings-status").textContent = ""; $("tab-openings").classList.remove("selected"); $("tab-openings").removeAttribute("aria-current");
@@ -869,20 +875,27 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     message(messages[result.status]);
     await loadControllers();
   }
+  function updateOpeningTabs() {
+    for (const object of ["barrier", "wicket"]) {
+      const tab = $(`openings-${object}`); if (!tab) continue;
+      tab.classList.toggle("selected", object === openingsObject);
+      if (object === openingsObject) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
+    }
+  }
   async function loadOpenings(more = false) {
     if (!client.state.authenticated || client.state.principal?.role !== "owner" || (more && openingsCursor === null)) return;
-    const sequence = ++openingsSequence, cursor = more ? openingsCursor : null;
+    const sequence = ++openingsSequence, cursor = more ? openingsCursor : null, object = openingsObject, apartment = openingsApartment;
     if (!more) { openingIds = new Set(); openingsCursor = null; $("openings").replaceChildren(); $("more-openings").hidden = true; }
     $("openings-empty").hidden = true; $("openings-status").textContent = "Загрузка…";
     let result;
-    try { result = openingJournal(await client.request(`api/openings?limit=100${cursor === null ? "" : `&before_id=${cursor}`}${openingsApartment ? `&apartment=${encodeURIComponent(openingsApartment)}` : ""}`)); }
-    catch (error) { if (sequence === openingsSequence) $("openings-status").textContent = "Не удалось загрузить журнал. Повторите обновление."; throw error; }
+    try { result = openingJournal(await client.request(`api/openings?limit=100&object=${object}${cursor === null ? "" : `&before_id=${cursor}`}${apartment ? `&apartment=${encodeURIComponent(apartment)}` : ""}`), object); }
+    catch (error) { if (sequence !== openingsSequence || destroyed) return; $("openings-status").textContent = "Не удалось загрузить журнал. Повторите обновление."; throw error; }
     if (sequence !== openingsSequence || client.state.principal?.role !== "owner" || destroyed) return;
-    if (result.entries.some((entry) => (cursor !== null && entry.id >= cursor) || (openingsApartment && entry.apartment !== openingsApartment))) { $("openings-status").textContent = "Не удалось загрузить журнал. Повторите обновление."; throw new ApiError("INVALID_RESPONSE"); }
+    if (result.entries.some((entry) => (cursor !== null && entry.id === cursor) || (apartment && entry.apartment !== apartment) || (entry.object !== undefined && entry.object !== object))) { $("openings-status").textContent = "Не удалось загрузить журнал. Повторите обновление."; throw new ApiError("INVALID_RESPONSE"); }
     for (const entry of result.entries) {
       if (openingIds.has(entry.id)) continue;
       openingIds.add(entry.id); const row = el("tr");
-      for (const value of [entry.occurred_at === null ? "Неизвестно" : diagnosticTime(entry.occurred_at), entry.apartment ?? "—", entry.qr_number === null ? "—" : String(entry.qr_number)]) row.append(el("td", value));
+      for (const value of [entry.occurred_at === null ? "Неизвестно" : diagnosticTime(entry.occurred_at), entry.apartment ?? "—", entry.qr_number === null ? "—" : String(entry.qr_number), ({ ble: "Bluetooth", remote: "Удалённо" })[entry.method] ?? "Не указан"]) row.append(el("td", value));
       $("openings").append(row);
     }
     openingsCursor = result.next_before_id; $("more-openings").hidden = openingsCursor === null;
@@ -937,6 +950,11 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   });
   $("tab-controllers")?.addEventListener("click", () => { if (client.state.principal?.role !== "owner") return; selectView("controllers"); run(loadControllers); });
   $("tab-openings")?.addEventListener("click", () => { if (client.state.principal?.role !== "owner" || busy) return; selectView("openings"); run(() => loadOpenings()); });
+  for (const object of ["barrier", "wicket"]) $(`openings-${object}`)?.addEventListener("click", () => {
+    if (client.state.principal?.role !== "owner" || destroyed || openingsObject === object) return;
+    openingsObject = object; updateOpeningTabs();
+    loadOpenings().catch((error) => { if (!destroyed) message(errorText(error), true); });
+  });
   $("openings-filter-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     run(() => {
