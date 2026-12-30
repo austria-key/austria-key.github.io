@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://a.tlgrm.cx; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Австрия Ключ: администратор</title>
   <link rel="stylesheet" href="admin.css?v=20261230-admin1">
-  <script type="module" src="entry.js?v=20261230-admin1"></script>
+  <script type="module" src="entry.js?v=20261230-ota1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -117,7 +117,8 @@
           <h2>Обновить прошивку</h2>
           <form id="controller-firmware-form" class="form-grid">
             <label>Контроллер<select id="firmware-controller" required></select></label>
-            <label>Версия прошивки<select id="controller-firmware" required></select></label>
+            <label>Версия для установки<select id="controller-firmware" required></select></label>
+            <strong class="full" id="controller-firmware-current" aria-live="polite">Установлена: контроллер не выбран</strong>
             <div class="actions full"><button id="controller-firmware-submit" type="submit" class="primary">Обновить прошивку</button></div>
           </form>
         </section>

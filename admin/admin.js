@@ -20,6 +20,22 @@ function compatibleFirmware(controller, image) {
   return controller != null && image.target === controller.target &&
     ["Калитка", "Шлагбаум", "Тестовый контроллер"].includes(controllerRole(controller)) && controllerRole(controller) === controllerRole(image);
 }
+function firmwareVersion(version) {
+  const match = /^(\d+(?:\.\d+)*)(?:-[A-Za-z0-9._-]+)?$/.exec(version || "");
+  return match ? match[1].split(".").map(BigInt) : [];
+}
+function compareFirmwareVersions(left, right) {
+  const a = firmwareVersion(left), b = firmwareVersion(right);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] ?? 0n, y = b[i] ?? 0n;
+    if (x !== y) return x > y ? 1 : -1;
+  }
+  return 0;
+}
+function firmwareRegistryDowngrade(controller, image) {
+  const expandable = (version) => /^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9._-]+)?$/.test(version || "") && compareFirmwareVersions(version, "2.2.0") >= 0;
+  return expandable(controller?.version) && !expandable(image.version);
+}
 const diagnosticStages = { wifi: "Wi-Fi", ble: "Bluetooth", activation: "Активация", registry: "Синхронизация доступа", identity: "Проверка контроллера" };
 const diagnosticCodes = { prerequisite_wifi: "Нет Wi-Fi", prerequisite_time: "Время не подтверждено", prerequisite_config: "Нет настроек", http_begin: "Не удалось начать HTTPS", transport: "Ошибка соединения", http_status: "Ответ HTTP", body_parse: "Ошибка чтения ответа", sync_failed: "Синхронизация не завершена", success: "Успешно", disconnected: "Соединение разорвано", connected: "Соединение установлено", advertising_failed: "Ошибка объявления Bluetooth", advertising_restarted: "Объявление Bluetooth возобновлено", idle_timeout: "Соединение закрыто из-за бездействия", state_recovered: "Состояние Bluetooth восстановлено", hello: "Запрос соединения получен", command_received: "Команда открытия получена", result_ready: "Ответ на команду подготовлен", relay_pulse: "Сигнал открытия подан на реле", connection_failed: "Ошибка подключения Bluetooth", advertising_refreshed: "Объявление Bluetooth обновлено", host_stalled: "Обработка Bluetooth не отвечает" };
 const crashReasons = { abort: "Программная аварийная остановка", exception: "Исключение", watchdog: "Сторожевой таймер", other: "Другая авария" };
@@ -61,6 +77,7 @@ const errorLabels = {
   CONTROLLER_UNKNOWN: "Контроллер больше не доступен. Обновите список.",
   FIRMWARE_UNKNOWN: "Эта прошивка недоступна. Обновите список.",
   FIRMWARE_TARGET_MISMATCH: "Прошивка не подходит для выбранной модели контроллера.",
+  FIRMWARE_REGISTRY_DOWNGRADE: "Откат ниже 2.2.0 недоступен: старая прошивка не поддерживает установленный реестр доступа.",
   WIFI_INVALID: "Проверьте имя сети и пароль Wi-Fi.",
   INVALID_WIFI: "Проверьте имя сети и пароль Wi-Fi.",
   INVALID_WIFI_PASSWORD: "Проверьте пароль новой сети Wi-Fi.",
@@ -445,7 +462,14 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     doc.querySelectorAll("#history button, #requests button, #requests select, #principals button, #batch-result button").forEach((node) => { node.disabled = busy || !authenticated; });
     doc.querySelectorAll("#controllers-view input, #controllers-view select, #controllers-view button").forEach((node) => { node.disabled = busy || !authenticated || principal?.role !== "owner"; });
     if ($("controller-wifi-submit")) $("controller-wifi-submit").disabled ||= !controllers.length;
-    if ($("controller-firmware-submit")) $("controller-firmware-submit").disabled ||= !$("controller-firmware").value;
+    if ($("controller-firmware")) {
+      const selected = controllers.find((item) => item.device_id === $("firmware-controller").value);
+      const allowed = firmwareImages.filter((image) => compatibleFirmware(selected, image) && !firmwareRegistryDowngrade(selected, image));
+      const unavailable = busy || !authenticated || principal?.role !== "owner";
+      $("firmware-controller").disabled = unavailable || !controllers.some((item) => item.target != null);
+      $("controller-firmware").disabled = unavailable || !allowed.length;
+      $("controller-firmware-submit").disabled = unavailable || !allowed.some((image) => image.sha256 === $("controller-firmware").value);
+    }
     for (const id of ["refresh-openings", "more-openings", "filter-openings", "openings-apartment"]) if ($(id)) $(id).disabled = busy || !authenticated || principal?.role !== "owner";
     for (const object of ["barrier", "wicket"]) if ($(`openings-${object}`)) $(`openings-${object}`).disabled = !authenticated || principal?.role !== "owner";
   }
@@ -464,6 +488,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     if ($("controllers-view")) {
       $("controllers-view").hidden = true;
       for (const id of ["controllers", "wifi-controller", "firmware-controller", "controller-firmware"]) $(id).replaceChildren();
+      $("controller-firmware-current").textContent = "Установлена: контроллер не выбран";
       $("controller-wifi-form").reset();
       $("tab-controllers").classList.remove("selected"); $("tab-controllers").removeAttribute("aria-current");
     }
@@ -831,10 +856,17 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   }
   function updateFirmwareChoices() {
     const selected = controllers.find((item) => item.device_id === $("firmware-controller").value);
+    $("controller-firmware-current").textContent = `Установлена: ${selected ? selected.version || "нет данных" : "контроллер не выбран"}`;
     $("controller-firmware").replaceChildren();
-    for (const image of firmwareImages.filter((item) => compatibleFirmware(selected, item))) {
-      const option = el("option", `${image.version} · ${image.target} · ${image.sha256.slice(0, 8)}`); option.value = image.sha256; $("controller-firmware").append(option);
+    const images = firmwareImages.filter((item) => compatibleFirmware(selected, item)).sort((a, b) => compareFirmwareVersions(b.version, a.version));
+    for (const image of images) {
+      const blocked = firmwareRegistryDowngrade(selected, image);
+      const option = el("option", `${image.version} · ${image.sha256.slice(0, 8)}${blocked ? " · откат недоступен" : ""}`);
+      option.value = image.sha256; option.disabled = blocked; $("controller-firmware").append(option);
     }
+    const newest = images.find((image) => !firmwareRegistryDowngrade(selected, image));
+    if (newest) $("controller-firmware").value = newest.sha256;
+    else $("controller-firmware").selectedIndex = -1;
     updateControls();
   }
   async function loadControllers() {
@@ -857,7 +889,11 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     }
     for (const id of ["wifi-controller", "firmware-controller"]) {
       const previous = $(id).value; $(id).replaceChildren();
-      for (const item of controllers.filter((entry) => entry.target != null)) { const option = el("option", controllerLabel(item)); option.value = item.device_id; $(id).append(option); }
+      for (const item of controllers.filter((entry) => entry.target != null)) {
+        const option = el("option", `${controllerRole(item)} · ${item.device_id}`);
+        option.title = controllerLabel(item);
+        option.value = item.device_id; $(id).append(option);
+      }
       if (controllers.some((item) => item.device_id === previous)) $(id).value = previous;
     }
     updateFirmwareChoices();
@@ -915,6 +951,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   async function changeControllerFirmware() {
     const item = selectedController("firmware-controller"), image = firmwareImages.find((entry) => entry.sha256 === $("controller-firmware").value && compatibleFirmware(item, entry));
     if (!image) throw new ApiError("FIRMWARE_TARGET_MISMATCH");
+    if (firmwareRegistryDowngrade(item, image)) throw new ApiError("FIRMWARE_REGISTRY_DOWNGRADE");
     if (!await confirm("Обновить прошивку?", `${controllerLabel(item)}\nТекущая версия: ${item.version || "неизвестна"}\nНовая версия: ${image.version}\nМодель: ${image.target}\nВо время установки контроллер перезапустится и будет временно недоступен.`, "Отправить задание", false)) return;
     await client.request("api/controllers/firmware", { body: { device_id: item.device_id, gate_id: item.gate_id, sha256: image.sha256, version: image.version } });
     message("Обновление поставлено в очередь. Обновите список, чтобы проверить результат."); await loadControllers();
@@ -971,6 +1008,7 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
   $("refresh-controllers")?.addEventListener("click", () => run(loadControllers));
   $("refresh-diagnostics")?.addEventListener("click", () => { if (diagnosticsDevice) run(() => loadDiagnostics(diagnosticsDevice)); });
   $("firmware-controller")?.addEventListener("change", updateFirmwareChoices);
+  $("controller-firmware")?.addEventListener("change", updateControls);
   $("controller-wifi-form")?.addEventListener("submit", (event) => { event.preventDefault(); run(changeControllerWifi, { mutation: true }); });
   $("controller-firmware-form")?.addEventListener("submit", (event) => { event.preventDefault(); run(changeControllerFirmware, { mutation: true }); });
   $("logout").addEventListener("click", () => run(async () => {
