@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Австрия Ключ: инструкция администратора</title><link rel="stylesheet" href="admin.css?v=20261231-ux1"></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Австрия Ключ: инструкция администратора</title><link rel="stylesheet" href="admin.css?v=20261231-exp1"></head>
 <body>
 <main class="help-main" id="top">
   <p><a href="./">Вернуться в панель администратора</a></p>
@@ -46,9 +46,10 @@
     <h3>Если нужно отправить код повторно</h3>
     <p>В «Истории выдач» введите квартиру, выберите статус и нажмите «Показать». Значок глаза показывает QR, стрелка вниз скачивает его. У некоторых старых выдач нет сохранённого изображения.</p>
     <ul>
-      <li><strong>Не использован:</strong> QR ещё можно активировать.</li>
+      <li><strong>Не использован:</strong> QR нужно активировать в течение 30 суток с момента выдачи. В истории показаны дата и время «Активировать до» по Москве (МСК). Правило действует и для ранее выданных QR; для 0/1 и 0/9 срок не ограничен.</li>
       <li><strong>Активирован:</strong> ключ уже привязан к телефону. Повторная отправка того же QR не даст доступ другому телефону.</li>
       <li><strong>Отозван:</strong> код больше нельзя активировать. Для новой выдачи нужен другой QR.</li>
+      <li><strong>Отозван автоматически: истёк срок активации.</strong> Как только истекают 30 суток, активировать QR уже нельзя. Ежедневно в 03:00 МСК сервер фиксирует отзыв в журнале. Получателю нужно обратиться за новым QR. Уже активированные ключи продолжают работать.</li>
     </ul>
     <h3>Если телефон потерян или доступ больше не нужен</h3>
     <p>Найдите выдачу, нажмите значок корзины и сверьте квартиру и номер QR. Над историей оставлена короткая пометка, а полные сроки показаны в подтверждении. Нажмите «Отозвать». <strong>Отменить отзыв нельзя.</strong> Для отключения только камер и открытия через интернет используйте «Права», не отзывайте весь ключ.</p>

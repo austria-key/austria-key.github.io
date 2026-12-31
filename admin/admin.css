@@ -91,6 +91,7 @@
 @media(max-width:1100px),(pointer:coarse){
   input:not([type=checkbox]),select{font-size:16px;max-width:100%}
 }
+.key-status-note{max-width:280px;margin-top:4px;font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 .passkey-row,.principal-heading,.diagnostics-summary,.form-grid,.help-main{overflow-wrap:anywhere}
 .table-wrap th{white-space:normal;overflow-wrap:anywhere}
 .table-wrap td{overflow-wrap:anywhere}

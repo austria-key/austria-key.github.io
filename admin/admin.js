@@ -781,6 +781,11 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
       const row = el("tr"); row.dataset.ordinal = String(key.apartment_number);
       for (const text of [date(key.created_at), key.apartment, String(key.apartment_number), String(key.quantity)]) row.append(el("td", text));
       const state = el("td"); state.append(el("span", labels[key.status], `badge ${key.status}`)); row.append(state);
+      if (key.status === "revoked" && key.revocation_reason === "activation_expired") {
+        state.append(el("div", "Отозван автоматически: истёк срок активации", "key-status-note"));
+      } else if (key.status === "pending" && Number.isSafeInteger(key.activation_deadline) && Number.isFinite(new Date(key.activation_deadline * 1000).getTime())) {
+        state.append(el("div", `Активировать до ${diagnosticTime(key.activation_deadline)} МСК`, "key-status-note"));
+      }
       const cell = el("td"), actions = el("div", null, "actions");
       if (key.download_available) {
         actions.append(iconButton("view", `Показать QR ${key.apartment} № ${key.apartment_number}`, () => run(() => showKey(key))));
@@ -813,7 +818,8 @@ export function createAdminApp({ document: doc, apiBase, fetchImpl, credentials 
     const granted = Object.keys(names).filter((name) => rights[name]).map((name) => names[name]);
     const denied = Object.keys(names).filter((name) => !rights[name]).map((name) => names[name]);
     const next = apartment === "0/9" ? "Для следующего выпуска 0/9 разрешён только Bluetooth: калитка." : "Для следующего выпуска включены все три права.";
-    const summary = `Выпущен пакет: квартира ${apartment}, QR: ${quantity}. Разрешено: ${granted.join("; ")}.${denied.length ? ` Запрещено: ${denied.join("; ")}.` : ""} ${next}`;
+    const expiry = ["0/1", "0/9"].includes(apartment) ? "Для этого номера срок активации не ограничен." : "На активацию есть 30 суток с момента выдачи. Если срок истечёт, получателю нужно повторно обратиться за новым QR.";
+    const summary = `Выпущен пакет: квартира ${apartment}, QR: ${quantity}. Разрешено: ${granted.join("; ")}.${denied.length ? ` Запрещено: ${denied.join("; ")}.` : ""} ${next} ${expiry}`;
     $("issue-result").textContent = summary; $("issue-result").hidden = false;
     message("QR выпущены. Подготовка файлов…");
     try { await showBatch(result.batch_id, apartment, quantity); }
